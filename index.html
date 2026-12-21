@@ -183,6 +183,7 @@ body.nopanel .panel{display:none}
 .st-fill{fill:var(--stand)}.st-row{fill:var(--stand-row)}
 .kerb{fill:none;stroke:#D4231A;stroke-linecap:butt;stroke-linejoin:round}
 .kerb-w{fill:none;stroke:#FFFFFF;stroke-dasharray:1.2 1.2;stroke-linecap:butt;stroke-linejoin:round}
+.kb{stroke:none}.kbedge{fill:none;stroke:#4A0D0A;stroke-width:0.12;stroke-linejoin:round;opacity:.8}
 .wall{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .w-concrete{stroke:var(--bar-concrete)}.w-armco{stroke:var(--bar-armco)}.w-tyres{stroke:#D4231A;stroke-dasharray:2 2}.w-fence{stroke:var(--muted);stroke-dasharray:1 2}
 .drsb{fill:none;stroke:var(--drs);stroke-opacity:.42;stroke-linecap:butt;stroke-linejoin:round}
@@ -267,6 +268,17 @@ body.nopanel .panel{display:none}
 .seg.wide{display:flex}
 .seg.wide button{flex:1}
 .pick{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line)}
+.kbpre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kbpre button{min-height:32px;border:1px solid var(--line);background:transparent;font-size:12px;padding:4px 6px;line-height:1.2}
+.kbpre button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kbnote{font-size:12px;color:var(--muted);margin:0}
+.kbands{display:flex;flex-direction:column;gap:6px}
+.kband{border:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:8px}
+.kbh{display:flex;gap:8px;align-items:center}.kbh select{flex:1;height:32px;font-size:13px}
+.kbsw{width:14px;height:14px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.kbx{height:32px;border:1px solid var(--line);background:transparent;font-size:12px;padding:0 8px}
+.kbg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.kbg label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.kbg .in{display:flex;align-items:center;gap:4px}.kbg .num{width:100%;min-width:0}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .check input{width:16px;height:16px;accent-color:var(--accent);margin:0}
 .srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 0;font-size:14px}
@@ -641,7 +653,9 @@ function cleanRace(r){
   if(isFinite(q.depth)) d.pit.depth=clamp(+q.depth,4,30); d.pit.centre=pt(q.centre); d.pit.flipSide=!!q.flipSide;
   const offMap=o=>{const m={};if(o&&typeof o==='object') for(const k in o) if(/^\d{1,3}$/.test(k)&&o[k]) m[k]=true;return m;};
   const kb=r.kerbs||{}; d.kerbs.on=kb.on!==false; if(isFinite(kb.maxR)) d.kerbs.maxR=clamp(+kb.maxR,10,2000); if(isFinite(kb.width)) d.kerbs.width=clamp(+kb.width,0.5,5); d.kerbs.off=offMap(kb.off);
-  if(Array.isArray(kb.list)) d.kerbs.list=kb.list.slice(0,600).map(k=>k&&pt(k.a)&&pt(k.b)?{a:pt(k.a),b:pt(k.b),side:k.side==='R'?'R':'L',place:'beyond'}:null).filter(Boolean);
+  const cb=b=>b&&typeof b==='object'?{t:KB_TYPES[b.t]?b.t:'standard',w:clamp(isFinite(+b.w)?+b.w:d.kerbs.width,0.1,10),tin:clamp(+b.tin||0,0,300),tout:clamp(+b.tout||0,0,300),gap:clamp(+b.gap||0,0,5)}:null;
+  if(Array.isArray(kb.list)) d.kerbs.list=kb.list.slice(0,600).map(k=>{if(!(k&&pt(k.a)&&pt(k.b))) return null;const o={a:pt(k.a),b:pt(k.b),side:k.side==='R'?'R':'L',place:'beyond'};
+    if(Array.isArray(k.bands)){const bs=k.bands.slice(0,6).map(cb).filter(Boolean);if(bs.length) o.bands=bs;}return o;}).filter(Boolean);
   if(Array.isArray(r.drs)) d.drs=r.drs.slice(0,4).map(z=>z&&{d:pt(z.d),a:pt(z.a),e:pt(z.e)}).filter(z=>z&&z.d&&z.a&&z.e);
   const wl=r.lines||{};d.lines.on=wl.on!==false;if(isFinite(wl.width)) d.lines.width=clamp(+wl.width,0.05,0.6);
   d.locked=r.locked===true;
@@ -826,7 +840,7 @@ function computeRace(){
       let d0=dOf(lineProject(line,k.a).s),d1=dOf(lineProject(line,k.b).s);
       if(p.closed){if(d1<d0) d1+=L;}else if(d1<d0){const q=d0;d0=d1;d1=q;}
       const mid=(d0+d1)/2,tn=turns.find(t=>mid>=t.dS-40&&mid<=t.dE+60);
-      kerbs.push({i,turn:tn?tn.n:null,side:k.side,place:'beyond',d0,d1});
+      kerbs.push({i,turn:tn?tn.n:null,side:k.side,place:'beyond',d0,d1,bands:k.bands||null});
     });
   }else if(kc.on) for(const t of turns){
     if(!(t.minR<kc.maxR)||kc.off[t.n]) continue;
@@ -900,16 +914,65 @@ function edgeLinePts(R,side,w){
   for(let i=0;i<=n;i++){if(R.closed&&i===n) break;const d=R.L*i/n,sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),lf=[t[1],-t[0]],h=R.hwT(sv),o=(side==='L'?h.l:h.r)-w/2;pts.push(V.add(at.pt,V.mul(lf,side==='L'?o:-o)));}
   return pts;
 }
-function barList(){const r=state.doc.race;if(!r.barriers.list) r.barriers.list=[];return r.barriers.list;}
-/* kerb geometry: f=0 at the track edge, 1 at the far side of the kerb; on the road it sits inside the edge, beyond the edge outside it */
-function kerbPts(R,k,kw,f){
-  const n=Math.max(2,Math.ceil((k.d1-k.d0)/2)),pts=[];
-  for(let i=0;i<=n;i++){
-    const d=k.d0+(k.d1-k.d0)*i/n,sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),lf=[t[1],-t[0]],h=R.hwT(sv);
-    const e=k.side==='L'?h.l:h.r,o=k.place==='road'?e-kw*f:e+kw*f;
-    pts.push(V.add(at.pt,V.mul(lf,k.side==='L'?o:-o)));
+/* kerbs drawn as filled bands: red/white stripes (standard 1 m, wide 2.5 m, rumble 0.5 m on darker red), sausage yellow */
+const KB_DRAW={standard:{fill:'#D4231A',half:1},wide:{fill:'#D4231A',half:2.5},rumble:{fill:'#9E1B14',half:0.5},sausage:{fill:'#F2C230',half:0}};
+function kerbSVG(R,kw){
+  if(!R._kbc) R._kbc=new Map();
+  const f=q=>q[0].toFixed(2)+' '+q[1].toFixed(2),base={standard:'',wide:'',rumble:'',sausage:''};let white='',edge='';
+  for(const k of R.kerbs){
+    const key=[k.i,k.d0.toFixed(2),k.d1.toFixed(2),kw,JSON.stringify(k.bands||null)].join('|');
+    let P=R._kbc.get(key);if(!P){P=kerbBandPolys(R,k,kw,0.5);R._kbc.set(key,P);}
+    for(const {b,inner,outer,x} of P){
+      if(b.w<=0) continue;
+      base[b.t]+='M'+inner.map(f).join('L')+'L'+outer.slice().reverse().map(f).join('L')+'Z';
+      const hf=KB_DRAW[b.t].half;
+      if(hf) for(let i=0;i<inner.length-1;i++) if(Math.floor((x[i]+x[i+1])/2/hf)%2===1) white+='M'+f(inner[i])+'L'+f(inner[i+1])+'L'+f(outer[i+1])+'L'+f(outer[i])+'Z';
+      if(b.t!=='standard') edge+='M'+outer.map(f).join('L');
+    }
   }
-  return pts;
+  let o='';
+  for(const t of ['standard','wide','rumble','sausage']) if(base[t]) o+=`<path class="kb kb-${t}" fill="${KB_DRAW[t].fill}" d="${base[t]}"></path>`;
+  if(white) o+=`<path class="kb" fill="#FFFFFF" d="${white}"></path>`;
+  if(edge) o+=`<path class="kbedge" d="${edge}"></path>`;
+  return o;
+}
+function barList(){const r=state.doc.race;if(!r.barriers.list) r.barriers.list=[];return r.barriers.list;}
+/* kerb types: each kerb is a stack of bands working outward from the track edge.
+   w = full width, tin/tout = taper in/out lengths (m, smooth S-curve from zero), gap = space before the band */
+const KB_TYPES={standard:{label:'Standard',w:null,tin:0,tout:0,gap:0},wide:{label:'Wide',w:3.5,tin:15,tout:15,gap:0},
+  rumble:{label:'Rumble',w:1,tin:0,tout:0,gap:0},sausage:{label:'Sausage',w:0.35,tin:0,tout:0,gap:0.5}};
+const KB_PRESETS=[['Standard',['standard']],['Wide',['wide']],['Standard + rumble',['standard','rumble']],['Standard + sausage',['standard','sausage']],['Wide + rumble',['wide','rumble']],['Wide + sausage',['wide','sausage']]];
+function kbNew(t,kw){const d=KB_TYPES[t]||KB_TYPES.standard;return {t:KB_TYPES[t]?t:'standard',w:d.w==null?kw:d.w,tin:d.tin,tout:d.tout,gap:d.gap};}
+function kbBands(k,kw){return k&&k.bands&&k.bands.length?k.bands:[{t:'standard',w:kw,tin:0,tout:0,gap:0}];}
+const kbS=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+function kbProf(b,len,x){const a=b.tin>0?kbS(x/b.tin):1,c=b.tout>0?kbS((len-x)/b.tout):1;return Math.min(a,c);}
+function kbMaxW(bands){return bands.reduce((a,b)=>a+(b.gap||0)+b.w,0);}
+/* offsets [inner,outer] of every band, x metres from the kerb's start */
+function kbOffsets(bands,len,x){let o=0;return bands.map(b=>{o+=b.gap||0;const i=o;o+=b.w*kbProf(b,len,x);return [i,o];});}
+/* sampled geometry of a kerb: for each sample its distance, edge point and outward normal */
+function kerbFrame(R,k,step){
+  const len=k.d1-k.d0,n=Math.max(2,Math.ceil(len/(step||1.5))),fr=[];
+  for(let i=0;i<=n;i++){
+    const x=len*i/n,d=k.d0+x,sv=R.sOf(d),at=lineAt(R.line,sv),t0=R.travelTan(sv),h=R.hwT(sv);
+    // direction smoothed over ±1.5 m so wide kerbs don't show the corners of the centre-line polyline
+    const pa=lineAt(R.line,R.sOf(d-1.5)).pt,pb=lineAt(R.line,R.sOf(d+1.5)).pt;let t=V.sub(pb,pa);const tl=Math.hypot(t[0],t[1]);
+    t=tl>1e-6?V.mul(t,1/tl):t0;if(V.dot(t,t0)<0) t=V.mul(t,-1);
+    const lf=[t[1],-t[0]],e=k.side==='L'?h.l:h.r,sg=k.side==='L'?1:-1;
+    fr.push({x,base:V.add(at.pt,V.mul(lf,sg*e)),nrm:V.mul(lf,sg)});
+  }
+  return {len,fr};
+}
+/* kerb centre-line style points: f=0 at the track edge, 1 at the far side of the whole stack */
+function kerbPts(R,k,kw,f){
+  const bands=kbBands(k,kw),F=kerbFrame(R,k,2);
+  return F.fr.map(q=>{const of=kbOffsets(bands,F.len,q.x),tot=of.length?of[of.length-1][1]:0;return V.add(q.base,V.mul(q.nrm,tot*f));});
+}
+/* polygons of each band (inner edge forward, outer edge back), sampled every step metres */
+function kerbBandPolys(R,k,kw,step){
+  const bands=kbBands(k,kw),F=kerbFrame(R,k,step||0.5);
+  return bands.map((b,bi)=>{const inner=[],outer=[];
+    for(const q of F.fr){const o=kbOffsets(bands,F.len,q.x)[bi];inner.push(V.add(q.base,V.mul(q.nrm,o[0])));outer.push(V.add(q.base,V.mul(q.nrm,o[1])));}
+    return {b,inner,outer,x:F.fr.map(q=>q.x)};});
 }
 /* turn the automatic kerbs into stored, editable ones (once) */
 /* automatic barriers: a verge on the straights, deeper run-off on the outside of bends, kept clear of hard limits */
@@ -1513,8 +1576,8 @@ function kerbHit(sp){
   const R=state.race,r=state.doc.race; if(!R) return null;
   const kw=r.kerbs.width,z=state.view.z;
   if(state.ksel!=null){const k=R.kerbs.find(q=>q.i===state.ksel);if(k){const e=kerbEnds(R,k);for(const end of ['a','b']) if(V.dist(sp,toS(e[end]))<=10) return {act:'kend',i:k.i,end};}}
-  let best=null,bd=Math.max(7,kw*z/2+3);
-  for(const k of R.kerbs){const d=distToPoly(sp,kerbEnds(R,k).pts.map(toS));if(d<=bd){bd=d;best={act:'kbody',i:k.i};}}
+  let best=null,bd=Math.max(7,kw*z/2+3);const kwOf=k=>kbMaxW(kbBands(k,kw));
+  for(const k of R.kerbs){const d=distToPoly(sp,kerbEnds(R,k).pts.map(toS)),tol=Math.max(7,kwOf(k)*z/2+3);if(d<=tol&&(!best||d<bd)){bd=d;best={act:'kbody',i:k.i};}}
   if(best) return best;
   if(!r.kerbs.on) return null;
   const w=toW(sp),pr=lineProject(R.line,w),at=lineAt(R.line,pr.s),t=R.travelTan(pr.s),lf=[t[1],-t[0]],lat=V.dot(V.sub(w,at.pt),lf),h=R.hwT(pr.s);
@@ -1762,7 +1825,7 @@ function fitKerbs(){
   R.kerbs.forEach(k=>{
     let mn=Infinity;
     for(const B of R.barriers){if(B.side!==k.side) continue;for(let d=k.d0;d<=k.d1;d+=2){const dd=barDin(R,B,d);if(dd>=B.d0&&dd<=B.d1) mn=Math.min(mn,barOff(B,dd));}}
-    const want=mn<kw+0.3?'road':'beyond',o=list[k.i];if(o&&o.place!==want){o.place=want;ch++;}
+    const want=mn<kbMaxW(kbBands(k,kw))+0.3?'road':'beyond',o=list[k.i];if(o&&o.place!==want){o.place=want;ch++;}
   });
   return ch;
 }
@@ -2039,10 +2102,8 @@ function draw(){
   if(R){
     if(rr.lines&&rr.lines.on) for(const sd of ['L','R']) s+=`<path class="eline" stroke-width="${rr.lines.width}" d="${polyD(edgeLinePts(R,sd,rr.lines.width),R.closed)}"></path>`;
     const kw=rr.kerbs.width;
-    let kd='';
-    if(tool==='kerb'&&state.ksel!=null){const k=R.kerbs.find(q=>q.i===state.ksel);if(k) s+=`<path class="kerbsel" stroke-width="${kw+Math.max(1.2,5/z)}" d="${polyD(kerbPts(R,k,kw,0.5))}"></path>`;}
-    for(const k of R.kerbs) kd+=polyD(kerbPts(R,k,kw,0.5))+' ';
-    if(kd) s+=`<path class="kerb" stroke-width="${kw}" d="${kd}"></path><path class="kerb-w" stroke-width="${kw}" d="${kd}"></path>`;
+    if(tool==='kerb'&&state.ksel!=null){const k=R.kerbs.find(q=>q.i===state.ksel);if(k) s+=`<path class="kerbsel" stroke-width="${kbMaxW(kbBands(k,kw))+Math.max(1.2,5/z)}" d="${polyD(kerbPts(R,k,kw,0.5))}"></path>`;}
+    s+=kerbSVG(R,kw);
     for(const z of R.drs){
       let d1=z.dEnd;if(d1<z.dAct) d1+=R.L;
       const pts=bandPts(R,z.dAct,d1,1,()=>0);
@@ -2197,7 +2258,7 @@ function draw(){
     if(k){
       const e=kerbEnds(R,k);
       for(const end of ['a','b']){const q=toS(e[end]),hot=hv&&hv.act==='kend'&&hv.end===end;s+=`<rect class="wkh${hot?' on':''}" x="${(q[0]-5).toFixed(1)}" y="${(q[1]-5).toFixed(1)}" width="10" height="10"></rect>`;}
-      const m=toS(e.pts[e.pts.length>>1]);s+=pill(m[0],m[1]-22,Math.round(k.d1-k.d0)+' m · '+(k.side==='L'?'left':'right')+' · '+(k.place==='road'?'on road':'beyond edge'));
+      const m=toS(e.pts[e.pts.length>>1]);s+=pill(m[0],m[1]-22,Math.round(k.d1-k.d0)+' m · '+(k.side==='L'?'left':'right')+' · '+kbBands(k,kw).map(b=>KB_TYPES[b.t].label.toLowerCase()).join(' + '));
     }
   }
   if(state.drag&&state.drag.type==='marquee'){
@@ -2338,7 +2399,7 @@ function renderPanel(){
   const one=s&&state.sel.nodes.size===1?[...state.sel.nodes][0]:null;
   const oneInfo=one!=null&&s.nodes[one]?(s.nodes[one].smooth?'s':'c')+(cornerOf(s,one)?'k':''):'';
   const pcInfo=t==='select'&&s&&state.sel.piece!=null?'p'+state.sel.piece:'';
-  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs',raceKey=secR?[state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface,state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
+  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs',raceKey=secR?[state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,(state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]&&rr.kerbs.list[state.ksel].bands||[]).map(b=>b.t).join('+'),state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface,state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
   const wKey=t==='width'?[state.wsel,(rr.widths||[]).length,state.wsel!=null&&rr.widths&&rr.widths[state.wsel]?[rr.widths[state.wsel].ease,rr.widths[state.wsel].link].join(':'):'',!!state.race].join(','):'';
   const key=[raceKey,wKey,t,state.sel.path,[...state.sel.nodes].join(','),state.penPath?'d':'',state.ruler?'r':'',s?s.closed:'',s?s.nodes.length:'',state.arc.dir,state.arc.ghost,oneInfo,pcInfo].join('|');
   if(key!==ctxKey){ctxKey=key;$('ctx').innerHTML=ctxHTML(t,s);$('ctx').hidden=!$('ctx').innerHTML.trim();}
@@ -2529,13 +2590,22 @@ function kerbCtxHTML(){
   let h=`<h3>Kerbs</h3><label class="check"><input type="checkbox" data-act="kerbsOn" ${kc.on?'checked':''}> Show kerbs</label>`;
   if(!kc.on) return h;
   const k=state.ksel!=null&&kc.list&&kc.list[state.ksel];
-  if(k) h+=`<div class="pick"><h3>Selected kerb</h3><div class="kv"><span>${k.side==='L'?'Left':'Right'} side</span><span data-live="kLen"></span></div>
+  if(k){
+    const bs=kbBands(k,kc.width),cur=bs.map(b=>b.t).join();
+    const num=(i,f,lab,mn,mx,st)=>`<label for="kb-${i}-${f}">${lab}<span class="in"><input class="num" id="kb-${i}-${f}" type="number" min="${mn}" max="${mx}" step="${st}" data-kb="${i}:${f}"> m</span></label>`;
+    h+=`<div class="pick"><h3>Selected kerb</h3><div class="kv"><span>${k.side==='L'?'Left':'Right'} side</span><span data-live="kLen"></span></div>
+    <div class="kbpre" role="group" aria-label="Kerb type">${KB_PRESETS.map(([l,ts],i)=>`<button data-act="kpre:${i}" aria-pressed="${ts.join()===cur}">${l}</button>`).join('')}</div>
+    <p class="kbnote">Bands run outward from the track edge. Tapers ease the width in from zero at the start and back to zero at the end.</p>
+    <div class="kbands">${bs.map((b,i)=>`<div class="kband"><div class="kbh"><span class="kbsw" style="background:${KB_DRAW[b.t].fill}"></span><select id="kb-${i}-t" data-kb="${i}:t" aria-label="Band ${i+1} type">${Object.entries(KB_TYPES).map(([v,d])=>`<option value="${v}"${v===b.t?' selected':''}>${d.label}</option>`).join('')}</select>${bs.length>1?`<button class="kbx" data-act="kbdel:${i}" aria-label="Remove band ${i+1}">Remove</button>`:''}</div>
+      <div class="kbg">${num(i,'w','Max width',0.1,10,0.1)}${i>0?num(i,'gap','Gap before',0,5,0.1):''}${num(i,'tin','Taper in',0,300,1)}${num(i,'tout','Taper out',0,300,1)}</div></div>`).join('')}</div>
+    ${bs.length<6?'<button class="btn" data-act="kbadd">Add a band</button>':''}
     <div class="row"><button class="btn" data-act="kside">Other side</button><button class="btn" data-act="kdel">Delete</button></div></div>`;
+  }
   h+=`<div class="kv"><span>${kc.list?'Edited by hand':'Automatic'}</span><span data-live="kCount"></span></div>`;
   h+=kc.list?`<p>Regenerating puts automatic kerbs back on every bend tighter than the radius below, and replaces your edits.</p>`:`<p>One on the inside at each apex and one on the outside at the exit, following the corners until you edit one. Switch a turn off with its <b>K</b> in the Race section's turn list.</p>`;
   h+=`<div class="field"><label for="kerbR">${kc.list?'Regenerate on':'On'} bends tighter than</label><span class="in"><input class="num" id="kerbR" type="number" min="10" max="2000" step="10" data-act="kerbR"> m</span></div>`;
   if(kc.list) h+=`<button class="btn${state.karm?' solid':''}" data-act="kregen">${state.karm?'Replace my edits':'Regenerate kerbs'}</button>`;
-  h+=`<div class="field"><label for="kerbW">Kerb width</label><span class="in"><input class="num" id="kerbW" type="number" min="0.5" max="5" step="0.25" data-act="kerbW"> m</span></div>
+  h+=`<div class="field"><label for="kerbW">Standard kerb width</label><span class="in"><input class="num" id="kerbW" type="number" min="0.5" max="5" step="0.25" data-act="kerbW"> m</span></div>
     <p>Kerbs sit beyond the white line, between the track edge and the barrier.</p>
     <ul><li><b>Click a kerb</b> to select it</li><li><b>Drag an end square</b> to lengthen or shorten it</li><li><b>Drag the kerb</b> to slide it along the edge, or across the track to the other side</li><li><b>Delete</b> removes it</li><li><b>Click an empty stretch of edge</b> to add a 30 m kerb</li></ul>`;
   return h;
@@ -2574,7 +2644,8 @@ function refreshCtx(t,s){
     setLive('kCount',R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'));
     {let tot=0;for(const B of R.barriers) tot+=B.d1-B.d0;setLive('bCount',R.barriers.length?R.barriers.length+' · '+(tot/1000).toFixed(2)+' km':'');}
     if(state.bsel!=null){const B=R.barriers.find(q=>q.i===state.bsel);if(B) setLive('bLen',Math.round(B.d1-B.d0)+' m');const b=r.barriers.list&&r.barriers.list[state.bsel];if(b&&state.bkey!=null&&b.pts[state.bkey]) setVal('bOff',b.pts[state.bkey].off);}
-    if(state.ksel!=null){const g=R.kerbs.find(q=>q.i===state.ksel);if(g) setLive('kLen',Math.round(g.d1-g.d0)+' m'+(g.turn?' · T'+g.turn:''));}
+    if(state.ksel!=null){const g=R.kerbs.find(q=>q.i===state.ksel);if(g) setLive('kLen',Math.round(g.d1-g.d0)+' m'+(g.turn?' · T'+g.turn:''));
+      const kk=r.kerbs.list&&r.kerbs.list[state.ksel];if(kk) kbBands(kk,r.kerbs.width).forEach((b,i)=>{setVal('kb-'+i+'-w',+b.w.toFixed(2));setVal('kb-'+i+'-tin',+b.tin.toFixed(1));setVal('kb-'+i+'-tout',+b.tout.toFixed(1));setVal('kb-'+i+'-gap',+(b.gap||0).toFixed(2));});}
     setLive('sfState',r.start?'Placed':'Not placed');
     if(R.sectorLens) setLive('secLens',R.sectorLens.map(x=>(x/1000).toFixed(2)).join(' · ')+' km');
     setVal('turnMin',r.turnMin);
@@ -2623,6 +2694,9 @@ $('ctx').addEventListener('click',e=>{
   else if(act.startsWith('kplace:')){const k=kerbList()[state.ksel];if(k){k.place=act.slice(7);commit();}}
   else if(act.startsWith('kdef:')){state.doc.race.kerbs.place=act.slice(5);commit();}
   else if(act==='kside'){const k=kerbList()[state.ksel];if(k){k.side=k.side==='L'?'R':'L';commit();}}
+  else if(act.startsWith('kpre:')){const k=kbEnsure();if(k){const kw=state.doc.race.kerbs.width;k.bands=KB_PRESETS[+act.slice(5)][1].map(t=>kbNew(t,kw));commit();}}
+  else if(act==='kbadd'){const k=kbEnsure();if(k&&k.bands.length<6){k.bands.push(kbNew(k.bands.some(b=>b.t==='rumble')?'sausage':'rumble',state.doc.race.kerbs.width));commit();}}
+  else if(act.startsWith('kbdel:')){const k=kbEnsure();if(k&&k.bands.length>1){k.bands.splice(+act.slice(6),1);k.bands[0].gap=0;commit();}}
   else if(act==='kdel'){kerbDelete();}
   else if(act==='kfit'){const n=fitKerbs();commit();toast(n?n+' kerb'+(n===1?'':'s')+' moved to fit the barriers.':'Kerbs already fit the barriers.');}
   else if(act.startsWith('btype:')){const b=barList()[state.bsel];if(b){b.type=act.slice(6);commit();}}
@@ -2663,8 +2737,16 @@ function placeThirds(R,r){
   const f=R.rev?-1:1;
   r.sectors=[lineAt(R.line,R.s0+f*R.L/3).pt,lineAt(R.line,R.s0+f*2*R.L/3).pt];
 }
+function kbEnsure(){const r=state.doc.race;if(!r||state.ksel==null) return null;const k=kerbList()[state.ksel];if(!k) return null;if(!k.bands||!k.bands.length) k.bands=kbBands(k,r.kerbs.width).map(b=>({...b}));return k;}
+function kbInput(el){
+  const k=kbEnsure();if(!k) return;const [is,f]=el.dataset.kb.split(':'),i=+is,b=k.bands[i];if(!b) return;
+  if(f==='t'){const nb=kbNew(el.value,state.doc.race.kerbs.width);if(i===0) nb.gap=0;k.bands[i]=nb;commit();render();return;}
+  const v=parseFloat(el.value);if(!isFinite(v)) return;
+  if(f==='w'){if(v<0.1) return;b.w=clamp(v,0.1,10);}else if(f==='tin') b.tin=clamp(v,0,300);else if(f==='tout') b.tout=clamp(v,0,300);else if(f==='gap') b.gap=clamp(v,0,5);
+  markDirty();render();
+}
 $('ctx').addEventListener('input',e=>{
-  const el=e.target,act=el.dataset&&el.dataset.act; if(!act) return;
+  const el=e.target,act=el.dataset&&el.dataset.act; if(el.dataset&&el.dataset.kb){kbInput(el);return;} if(!act) return;
   if(el.type==='checkbox'){
     const r=state.doc.race,R=state.race; if(!r) return;
     if(act==='sectorsOn'){if(el.checked&&R) placeThirds(R,r); else r.sectors=null;}
@@ -3022,7 +3104,7 @@ function raceSVG(W){
   }
   if(R.grid.length) out+=`  <g id="grid" fill="#D4231A">\n${R.grid.map(g=>`    <path id="grid-${g.n}" d="${rectD(g.pt,g.t,[g.t[1],-g.t[0]],2.4,1).trim()}" data-car="${f2(g.pt)}" data-heading="${f2(g.t)}"/>\n`).join('')}  </g>\n`;
   const kw=r.kerbs.width,pd=pts=>polyD(pts.map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]));
-  if(R.kerbs.length) out+=`  <g id="kerbs" fill="none" stroke="#D4231A" stroke-width="${kw}" stroke-linecap="butt" data-width="${kw}">\n${R.kerbs.map((k,i)=>`    <path id="kerb-${i+1}" d="${pd(kerbPts(R,k,kw,0.5))}"${k.turn?` data-turn="T${k.turn}"`:''} data-side="${k.side==='L'?'left':'right'}" data-place="${k.place}"/>\n`).join('')}  </g>\n`;
+  if(R.kerbs.length) out+=`  <g id="kerbs" stroke="none">\n${R.kerbs.map((k,i)=>kerbBandPolys(R,k,kw,1).map((P,j)=>`    <path id="kerb-${i+1}-${j+1}" fill="${KB_DRAW[P.b.t].fill}" d="${pd(P.inner.concat(P.outer.slice().reverse()))}Z" data-type="${P.b.t}"${k.turn?` data-turn="T${k.turn}"`:''} data-side="${k.side==='L'?'left':'right'}"/>\n`).join('')).join('')}  </g>\n`;
   if(R.drs.length) out+=`  <g id="drs" fill="none" stroke="#15803D" stroke-width="${W*0.9}" stroke-opacity="0.4">\n${R.drs.map(z=>{let d1=z.dEnd;if(d1<z.dAct) d1+=R.L;return `    <path id="drs-${z.i+1}" d="${pd(bandPts(R,z.dAct,d1,1,()=>0))}" data-detection="${z.dDet.toFixed(1)}" data-activation="${z.dAct.toFixed(1)}" data-end="${z.dEnd.toFixed(1)}" data-lap="${R.L.toFixed(1)}"/>\n`;}).join('')}  </g>\n`;
   if(R.turns.length) out+=`  <g id="turns" font-family="sans-serif" font-size="${Math.max(8,W)}" font-weight="700" fill="#111111" text-anchor="middle">\n${R.turns.map(t=>{const q=V.add(t.pt,V.mul(t.out,W*1.6));return `    <text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(t.name||'T'+t.n)}</text>\n`;}).join('')}  </g>\n`;
   return out;
@@ -3086,8 +3168,10 @@ async function buildTrackPack(){
   for(let d=0;d<L;d+=1){const sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),h=R.hwT(sv);centre.push([r2(d),r2(at.pt[0]),r2(at.pt[1]),zAt(sv),r2(h.l),r2(h.r),r3(t[0]),r3(t[1])]);}
   const frac=d=>r3((((d%L)+L)%L)/L);
   const turns=R.turns.map(t=>({n:t.n,name:t.name||'',dir:t.dir.toLowerCase(),deg:Math.round(t.deg),minRadius:r2(t.minR),from:r2(t.dS),to:r2(t.dE)}));
-  const kerbs=R.kerbs.map(k=>({turn:k.turn,side:k.side==='L'?'left':'right',place:'beyond edge',from:r2(k.d0),to:r2(k.d1),width:r.kerbs.width,
-    pts:kerbPts(R,k,r.kerbs.width,0.5).map(P),inner:kerbPts(R,k,r.kerbs.width,0).map(P),outer:kerbPts(R,k,r.kerbs.width,1).map(P)}));
+  const kerbs=R.kerbs.map(k=>{const kw=r.kerbs.width,bs=kbBands(k,kw),BP=kerbBandPolys(R,k,kw,1);
+    return {turn:k.turn,side:k.side==='L'?'left':'right',place:'beyond edge',from:r2(k.d0),to:r2(k.d1),width:r2(kbMaxW(bs)),
+    pts:kerbPts(R,k,kw,0.5).map(P),inner:kerbPts(R,k,kw,0).map(P),outer:kerbPts(R,k,kw,1).map(P),
+    bands:BP.map(q=>({type:q.b.t,width:r2(q.b.w),taperIn:r2(q.b.tin),taperOut:r2(q.b.tout),gap:r2(q.b.gap||0),inner:q.inner.map(P),outer:q.outer.map(P)}))};});
   const ROs=runoffShapes(R,r.runoff,doc.width).map(o=>({turn:o.turn,gravel:o.gravel?o.gravel.map(P):null,tarmac:o.tarmac?o.tarmac.map(P):null,barrier:r.runoff.barriers?o.edge.map(P):null}));
   const slot=(pt,t)=>{const pr=lineProject(R.line,pt);return {x:r2(pt[0]),y:r2(pt[1]),z:zAt(pr.s),heading:[r3(t[0]),r3(t[1])]};};
   const grid=R.grid.map(g=>({n:g.n,...slot(g.pt,g.t)}));
@@ -3240,7 +3324,7 @@ function computeChecks(R){
     for(let q=0;q<=n2+1;q++){const o=q<=n2?hardHit(H,g.line[q]):null,d=B.d0+(B.d1-B.d0)*Math.min(q,n2)/Math.max(n2,1);
       if(o){if(a==null){a=d;lay=o.layer;}}else if(a!=null){out.push({kind:'hit',d0:a%R.L,d1:Math.max(a+2,d)%R.L,side:B.side==='L'?'l':'r',txt:(B.side==='L'?'Left':'Right')+' barrier inside '+lay.toLowerCase().replace(/s$/,'')});a=null;}}
   }
-  {const kw=r.kerbs.width;for(const k of R.kerbs){let a=null;for(let d=k.d0;d<=k.d1+0.01;d+=2){let close=false;for(const B of R.barriers){if(B.side!==k.side) continue;const dd=barDin(R,B,d);if(dd>=B.d0&&dd<=B.d1&&barOff(B,dd)<kw+0.3){close=true;break;}}
+  {const kw=r.kerbs.width;for(const k of R.kerbs){let a=null;const kbb=kbBands(k,kw),kl=k.d1-k.d0;for(let d=k.d0;d<=k.d1+0.01;d+=2){let close=false;const of=kbOffsets(kbb,kl,d-k.d0),need=of.length?of[of.length-1][1]:kw;if(need>=0.05) for(const B of R.barriers){if(B.side!==k.side) continue;const dd=barDin(R,B,d);if(dd>=B.d0&&dd<=B.d1&&barOff(B,dd)<need+0.3){close=true;break;}}
       if(close&&a==null) a=d;if((!close||d+2>k.d1)&&a!=null){out.push({kind:'hit',d0:a%R.L,d1:Math.max(a+2,d)%R.L,side:k.side==='L'?'l':'r',txt:(k.side==='L'?'Left':'Right')+' barrier closer than its kerb'});a=null;}}}}
   if(c.minW>0) runs(d=>{const h=R.hwT(R.sOf(d)),w=h.l+h.r;return w<c.minW-0.01?{w:c.minW-w,v:w}:null;},(a,b,w)=>({kind:'width',d0:a,d1:b,txt:'Narrower than '+c.minW+' m (down to '+w.v.toFixed(1)+' m)'}));
   if(c.minR>0) for(const t of R.turns) if(t.minR<c.minR) out.push({kind:'radius',d0:t.dS,d1:t.dE,txt:(t.name||'T'+t.n)+' radius '+fmtR(t.minR)+' m'});
