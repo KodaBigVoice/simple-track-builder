@@ -74,7 +74,8 @@ There are two kinds of barrier:
 
 Edge barriers:
 
-- **Generate barriers** puts a barrier along both sides: a short verge on the straights and deeper run-off on the outside of bends, kept clear of buildings, trees and water in the reference layers.
+- **Generate barriers** puts a barrier along both sides, with run-off where a car leaving the track would slide. It works out speeds round the lap for the car you choose (kart, GT or F1), then follows where a car going off at each point would end up. That puts the deepest run-off after each corner's apex and exit, straight on at the end of fast straights, and only a verge on the straights and on the inside of bends. **Deepest run-off** and **Verge on straights** set the limits; choosing a car sets sensible values. The run-off stops halfway to any other part of the track, puts a concrete pit wall 1 m short of the pit lane, and keeps short of buildings, trees and water in the reference layers. New barriers use the type and surface chosen under New barriers.
+- **Regenerate** replaces only the barriers you haven't edited: anything you've moved, split, or given a different type or surface is kept, and the new run-off fills in around it. **Replace all** (click twice) starts again.
 - **Shape them** with the Barriers tool (B). Click a barrier or its run-off to select it. Each barrier has square points; drag one in or out to set its distance from the edge, or along the track to move it. Between points the distance blends smoothly. Click the selected barrier to add a point, and drag its round ends to open or close a gap (for a pit entry or a side road). Delete removes the selected point, or the whole barrier.
 - **Splitting:** Alt-click an edge barrier, or click it with Split (X), to cut it in two.
 - **Detach from edge** turns a selected edge barrier into a free barrier in the same place. **Attach to the track edge** (on a selected free barrier) does the reverse.

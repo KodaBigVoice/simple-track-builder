@@ -638,7 +638,7 @@ function samplePiece(pc){
 function defaultRace(){return {loop:null,reversed:false,start:null,sectors:null,arrows:true,numbers:true,names_on:true,turnMin:15,names:{},cars:20,
   grid:{pole:'auto',first:8,gap:8},pit:{path:null,width:10,boxLen:14,depth:9,centre:null,flipSide:false},
   kerbs:{on:true,maxR:250,width:1.5,off:{},place:'beyond',list:null},drs:[],widths:[],checks:{minR:10,minW:6,maxGrad:8},
-  runoff:{on:true,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass'},lines:{on:true,width:0.2},locked:false};}
+  runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false};}
 function cleanRace(r){
   const d=defaultRace(); if(!r||typeof r!=='object') return d;
   const pt=a=>Array.isArray(a)&&a.length===2&&isFinite(a[0])&&isFinite(a[1])?[+a[0],+a[1]]:null;
@@ -662,13 +662,14 @@ function cleanRace(r){
   const bz=r.barriers||{};d.barriers.on=bz.on!==false;
   const BT=['concrete','armco','tyres'],BS=['grass','tarmac','gravel'];
   if(BT.includes(bz.type)) d.barriers.type=bz.type; if(BS.includes(bz.surface)) d.barriers.surface=bz.surface;
+  if(OT_CARS[bz.car]) d.barriers.car=bz.car; if(isFinite(bz.depth)) d.barriers.depth=clamp(+bz.depth,2,150); if(isFinite(bz.verge)) d.barriers.verge=clamp(+bz.verge,0,50);
   if(Array.isArray(bz.list)) d.barriers.list=bz.list.slice(0,800).map(b=>{
     if(!b||!pt(b.a)||!pt(b.b)||!Array.isArray(b.pts)) return null;
     const ks=b.pts.slice(0,200).map(k=>k&&pt(k.pt)&&isFinite(k.off)?{pt:pt(k.pt),off:clamp(+k.off,0,150)}:null).filter(Boolean);
     if(!ks.length) return null;
-    return {a:pt(b.a),b:pt(b.b),side:b.side==='R'?'R':'L',pts:ks,type:BT.includes(b.type)?b.type:'armco',surface:BS.includes(b.surface)?b.surface:'grass',tyres:!!b.tyres};
+    return {a:pt(b.a),b:pt(b.b),side:b.side==='R'?'R':'L',pts:ks,type:BT.includes(b.type)?b.type:'armco',surface:BS.includes(b.surface)?b.surface:'grass',tyres:!!b.tyres,...(b.auto===true?{auto:true}:{})};
   }).filter(Boolean);
-  const ro=r.runoff||{}; d.runoff.on=ro.on!==false; d.runoff.barriers=ro.barriers!==false;
+  const ro=r.runoff||{}; d.runoff.on=false; /* quick run-off retired: barriers carry the run-off */ d.runoff.barriers=ro.barriers!==false;
   if(isFinite(ro.depth)) d.runoff.depth=clamp(+ro.depth,5,200); if(isFinite(ro.tarmac)) d.runoff.tarmac=clamp(+ro.tarmac,0,200);
   if(['mixed','tarmac','gravel'].includes(ro.type)) d.runoff.type=ro.type; if(isFinite(ro.maxR)) d.runoff.maxR=clamp(+ro.maxR,10,2000); d.runoff.off=offMap(ro.off);
   if(r.names&&typeof r.names==='object') for(const k in r.names) if(typeof r.names[k]==='string'&&r.names[k].trim()) d.names[k]=r.names[k].slice(0,60);
@@ -975,34 +976,134 @@ function kerbBandPolys(R,k,kw,step){
     return {b,inner,outer,x:F.fr.map(q=>q.x)};});
 }
 /* turn the automatic kerbs into stored, editable ones (once) */
-/* automatic barriers: a verge on the straights, deeper run-off on the outside of bends, kept clear of hard limits */
-function generateBarriers(){
-  const R=state.race,r=state.doc.race; if(!R) return;
-  const H=hardIndex(),L=R.L,step=4,n=Math.max(4,Math.floor(L/step)),list=[];
+/* off-track generator: where a car leaving the track would slide, at the speeds a chosen car reaches round the lap.
+   m kg, mu grip, P W, CdA/ClA m², brk max braking g, off deceleration off the track g; depth/verge default metres */
+const OT_CARS={
+  kart:{label:'Kart',m:165,mu:1.6,P:20e3,CdA:0.75,ClA:0,brk:1.4,off:0.5,depth:12,verge:2},
+  gt:{label:'GT',m:1300,mu:1.35,P:450e3,CdA:0.75,ClA:1.2,brk:1.6,off:0.55,depth:35,verge:5},
+  f1:{label:'F1',m:800,mu:1.55,P:760e3,CdA:1.4,ClA:4.6,brk:5.4,off:0.6,depth:50,verge:8}};
+function otSpeeds(R,car,n,ds){
+  const g=9.81,c=1.2*car.ClA/(2*car.m),cd=1.2*car.CdA/(2*car.m),hd=new Float64Array(n),k=new Float64Array(n),ks=new Float64Array(n),v=new Float64Array(n),C=R.closed;
+  const at=i=>C?((i%n)+n)%n:clamp(i,0,n-1);
+  for(let i=0;i<n;i++){const t=R.travelTan(R.sOf(i*ds));hd[i]=Math.atan2(t[1],t[0]);}
+  for(let i=0;i<n;i++){let dh=hd[at(i+1)]-hd[at(i-1)];dh=Math.atan2(Math.sin(dh),Math.cos(dh));k[i]=Math.abs(dh)/(2*ds);}
+  const w=Math.max(1,Math.round(12/ds));               // the racing line straightens the bends a little
+  for(let i=0;i<n;i++){let q=0;for(let j=-w;j<=w;j++) q+=k[at(i+j)];ks[i]=0.8*q/(2*w+1);}
+  for(let i=0;i<n;i++){const den=ks[i]-car.mu*c;v[i]=den<=1e-6?100:Math.min(100,Math.sqrt(car.mu*g/den));}
+  if(!C) v[0]=Math.min(v[0],15);
+  for(let p=0;p<(C?2:1);p++) for(let q=1;q<(C?n+1:n);q++){const i=q%n,vv=Math.max(v[q-1],3),a=Math.min(car.P/(car.m*vv),car.mu*(g+c*vv*vv))-cd*vv*vv;v[i]=Math.min(v[i],Math.sqrt(Math.max(9,vv*vv+2*ds*a)));}
+  for(let p=0;p<(C?2:1);p++) for(let q=(C?n:n-1);q>=1;q--){const i=q-1,vn=v[q%n],a=Math.min(car.brk*g,car.mu*(g+c*vn*vn))+cd*vn*vn;v[i]=Math.min(v[i],Math.sqrt(vn*vn+2*ds*a));}
+  return v;
+}
+/* depth beyond each edge (side 'L'/'R') at every sample, and what limited it */
+function otDepths(R,car,depth,verge,n,ds){
+  const v=otSpeeds(R,car,n,ds),C=R.closed,at=i=>C?((i%n)+n)%n:clamp(i,0,n-1),g=9.81,H=hardIndex();
+  const P=[],NL=[],EL=new Float64Array(n),ER=new Float64Array(n);
+  for(let i=0;i<n;i++){const sv=R.sOf(i*ds),t=R.travelTan(sv),h=R.hwT(sv);P.push(lineAt(R.line,sv).pt);NL.push([t[1],-t[0]]);EL[i]=h.l;ER[i]=h.r;}
+  /* everything a run-off must stop short of: other parts of the track and the pit lane */
+  const cell=10,hash=new Map(),pts=[];
+  const add=(q,hw,i,pit)=>{const id=pts.length;pts.push({q,hw,i,pit});const key=Math.floor(q[0]/cell)+','+Math.floor(q[1]/cell);if(!hash.has(key)) hash.set(key,[]);hash.get(key).push(id);};
+  let hwMax=0;for(let i=0;i<n;i++){const hw=Math.max(EL[i],ER[i]);hwMax=Math.max(hwMax,hw);add(P[i],hw,i,false);}
+  if(R.pit){const pl=R.pit.line,m=Math.max(2,Math.ceil(pl.L/2)),hw=R.pit.width/2+0.5;for(let j=0;j<=m;j++) add(lineAt(pl,pl.L*j/m).pt,hw,-1,true);}
+  /* run-off at q belongs to sample i only while no far-away part of the track (or the pit lane) is nearer:
+     stop halfway to other track, and 1 m short of the pit lane, where a pit wall goes */
+  const near=(q,o,i)=>{const r=o+hwMax,cr=Math.ceil(r/cell),cx=Math.floor(q[0]/cell),cy=Math.floor(q[1]/cell);let hit=null;
+    for(let x=cx-cr;x<=cx+cr;x++) for(let y=cy-cr;y<=cy+cr;y++){const ids=hash.get(x+','+y);if(!ids) continue;
+      for(const id of ids){const o2=pts[id],gap=V.dist(q,o2.q)-o2.hw;
+        if(o2.pit){if(gap<=1) return 'pit';continue;}
+        if(gap>=o-0.5) continue;
+        let di=Math.abs(o2.i-i);if(C) di=Math.min(di,n-di);
+        if(di*ds>o+o2.hw+15) hit='track';}}
+    return hit;};
+  /* signed curvature (left turn positive), for the fold limit on the inside of bends */
+  const KS=new Float64Array(n);
+  for(let i=0;i<n;i++){const j=Math.max(1,Math.round(4/ds));const t0=R.travelTan(R.sOf(at(i-j)*ds)),t1=R.travelTan(R.sOf(at(i+j)*ds));KS[i]=-Math.atan2(V.cross(t0,t1),V.dot(t0,t1))/(2*j*ds);}
+  const out={};
   for(const side of ['L','R']){
-    const offs=[];
+    const sg=side==='L'?1:-1,E=side==='L'?EL:ER,off=new Float64Array(n).fill(verge),th=2*Math.PI/180;
     for(let i=0;i<n;i++){
-      const d=i*step,sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),lf=[t[1],-t[0]],h=R.hwT(sv),e=side==='L'?h.l:h.r,sg=side==='L'?1:-1;
-      let want=2;
-      for(const tn of R.turns){if(!(tn.minR<300)) continue;const outS=tn.dir==='Right'?'L':'R';if(outS!==side) continue;
-        const a=tn.dS-40,b=tn.dE+50,dd=d<a-L/2?d+L:d>b+L/2?d-L:d;if(dd<a||dd>b) continue;
-        const u=(dd-a)/(b-a),depth=clamp(8+2400/tn.minR,8,40);want=Math.max(want,2+(depth-2)*taper(u));}
-      let lim=want;
-      if(H) for(let o=0.5;o<=want+1;o+=0.5){const q=V.add(at.pt,V.mul(lf,sg*(e+o)));if(hardHit(H,q)){lim=Math.max(0.3,o-1);break;}}
-      offs.push(Math.min(want,lim));
+      const D=Math.min(v[i]*v[i]/(2*car.off*g),600);if(D<4) continue;
+      const lf=V.mul(NL[i],sg),tt=[-NL[i][1],NL[i][0]],dir=V.add(V.mul(tt,Math.cos(th)),V.mul(lf,Math.sin(th))),S=V.add(P[i],V.mul(lf,E[i]));
+      let j=i,steps=0;
+      for(let u=ds;u<=D;u+=ds){
+        const q=V.add(S,V.mul(dir,u));
+        for(let guard=0;guard<n;guard++){const nx=at(j+1);if(!C&&nx===j) break;if(V.dist(q,P[nx])<V.dist(q,P[j])) j=nx;else break;}
+        const lat=sg*V.dot(V.sub(q,P[j]),NL[j])-E[j];
+        if(lat<-0.3) break;
+        if(lat>off[j]) off[j]=lat;
+        if(lat>depth*1.5||++steps>400) break;
+      }
     }
-    // stretches between turns, offset points where the shape changes
-    const cuts=[0];for(const tn of R.turns){const m=Math.round(((tn.dS-30+L)%L)/step);if(m>cuts[cuts.length-1]+10) cuts.push(m);}
-    cuts.push(n);
-    for(let c=0;c<cuts.length-1;c++){
-      const i0=cuts[c],i1=cuts[c+1];const ks=[i0];
-      for(let i=i0+1;i<i1;i++){const pv=offs[ks[ks.length-1]];if(Math.abs(offs[i]-pv)>1||(i-ks[ks.length-1])*step>=60) ks.push(i);}
-      if(ks[ks.length-1]!==i1-1) ks.push(i1-1);
-      const P=d=>lineAt(R.line,R.sOf(d)).pt,mx=Math.max(...offs.slice(i0,i1));
-      list.push({a:P(i0*step),b:P(i1>=n&&R.closed?0:Math.min(i1*step,L)),side,pts:ks.map(i=>({pt:P(i*step),off:+offs[i].toFixed(2)})),type:mx<1.5?'concrete':r.barriers.type,surface:mx>6?'tarmac':r.barriers.surface,tyres:mx>12});
+    /* cap, widen and smooth so the barrier flows */
+    const cap=new Float64Array(n);for(let i=0;i<n;i++) cap[i]=Math.min(depth,Math.max(verge,off[i]));
+    const w1=Math.max(1,Math.round(6/ds)),w2=Math.max(1,Math.round(10/ds)),mx=new Float64Array(n),sm=new Float64Array(n);
+    for(let i=0;i<n;i++){let m=0;for(let j=-w1;j<=w1;j++) m=Math.max(m,cap[at(i+j)]);mx[i]=m;}
+    for(let i=0;i<n;i++){let q=0;for(let j=-w2;j<=w2;j++) q+=mx[at(i+j)];sm[i]=q/(2*w2+1);}
+    /* behind a kerb there must be room for the kerb */
+    for(const k of R.kerbs){if(k.side!==side) continue;const need=kbMaxW(kbBands(k,state.doc.race.kerbs.width))+1;for(let d=k.d0;d<=k.d1;d+=ds){const i=at(Math.round(d/ds));sm[i]=Math.max(sm[i],need);}}
+    /* stop at the midpoint to another part of the track or the pit lane, and short of buildings, trees and water */
+    /* on the inside of a bend the run-off can't be deeper than the bend's inside radius, or the barrier folds over itself */
+    {const fl=new Float64Array(n);for(let i=0;i<n;i++){const k=KS[i]*sg;fl[i]=k>1e-4?Math.max(0.5,0.6*(1/k-E[i])):1e9;}
+     const w3=Math.max(1,Math.round(10/ds));for(let i=0;i<n;i++){let m=1e9;for(let j=-w3;j<=w3;j++) m=Math.min(m,fl[at(i+j)]);if(sm[i]>m) sm[i]=m;}}
+    const dep=new Float64Array(n),why=new Array(n).fill('');
+    for(let i=0;i<n;i++){
+      let lim=sm[i];const lf=V.mul(NL[i],sg);
+      for(let o=0.5;o<=sm[i]+0.01;o+=0.5){
+        const q=V.add(P[i],V.mul(lf,E[i]+o)),hn=near(q,o,i);
+        if(hn){lim=Math.max(0.5,hn==='pit'?o:o-1);why[i]=hn;break;}
+        if(H&&hardHit(H,q)){lim=Math.max(0.3,o-1);break;}
+      }
+      dep[i]=lim;
+    }
+    /* smooth the clipped edge without crossing any limit (a moving minimum, then a moving average of it),
+       and pull it in wherever the barrier line would run backwards (a fold or spike) until it flows */
+    const ease=w=>{const mn=new Float64Array(n);
+      for(let i=0;i<n;i++){let m=1e9;for(let j=-w;j<=w;j++) m=Math.min(m,dep[at(i+j)]);mn[i]=m;}
+      for(let i=0;i<n;i++){let q=0;for(let j=-w;j<=w;j++) q+=mn[at(i+j)];dep[i]=Math.max(0.5,q/(2*w+1));}};
+    ease(Math.max(1,Math.round(5/ds)));
+    for(let it=0;it<60;it++){
+      let bad=0;
+      for(let i=0;i<(C?n:n-1);i++){
+        const j=at(i+1),b0=V.add(P[i],V.mul(NL[i],sg*(E[i]+dep[i]))),b1=V.add(P[j],V.mul(NL[j],sg*(E[j]+dep[j])));
+        if(V.dot(V.sub(b1,b0),V.norm(V.sub(P[j],P[i])))<0.25*ds){bad++;for(let q=-3;q<=4;q++){const k=at(i+q);dep[k]=Math.max(0.5,dep[k]*0.92);}}
+      }
+      if(!bad) break;
+      ease(2);
+    }
+    out[side]={dep,why};
+  }
+  return out;
+}
+/* automatic barriers, all editable. Regenerating replaces only the ones you haven't edited (auto). */
+function generateBarriers(all){
+  const R=state.race,r=state.doc.race; if(!R) return;
+  const bc=r.barriers,car=OT_CARS[bc.car]||OT_CARS.gt,L=R.L,n=Math.max(8,Math.floor(L/2)),ds=L/n;
+  const keep=all?[]:(bc.list||[]).filter(b=>!b.auto);
+  const kept=all?[]:R.barriers.filter(B=>bc.list[B.i]&&!bc.list[B.i].auto);
+  const D=otDepths(R,car,bc.depth,bc.verge,n,ds),list=[],P=d=>lineAt(R.line,R.sOf(d)).pt;
+  const turnCut=new Set();for(const tn of R.turns) turnCut.add(Math.round((((tn.dS-30)%L)+L)%L/ds)%n);
+  for(const side of ['L','R']){
+    const {dep,why}=D[side],used=new Uint8Array(n);
+    for(const B of kept){if(B.side!==side) continue;for(let d=B.d0-2;d<=B.d1+2;d+=ds/2) used[((Math.round(d/ds)%n)+n)%n]=1;}
+    const kind=i=>used[i]?null:(why[i]==='pit'?'pit':'x');
+    let i0=0;
+    while(i0<n){
+      if(kind(i0)===null){i0++;continue;}
+      let i1=i0+1;const kd=kind(i0);
+      while(i1<n&&kind(i1)===kd&&!turnCut.has(i1)) i1++;
+      if(i1-i0>=3){
+        const ks=[i0];
+        for(let i=i0+1;i<i1;i++){const pv=dep[ks[ks.length-1]];if(Math.abs(dep[i]-pv)>0.75||(i-ks[ks.length-1])*ds>=50) ks.push(i);}
+        if(ks[ks.length-1]!==i1-1) ks.push(i1-1);
+        const mx=Math.max(...dep.slice(i0,i1)),pitWall=kd==='pit';
+        list.push({a:P(i0*ds),b:P(i1>=n&&R.closed?0:Math.min(i1*ds,L)),side,pts:ks.map(i=>({pt:P(i*ds),off:+dep[i].toFixed(2)})),
+          type:pitWall||mx<1.5?'concrete':bc.type,surface:bc.surface,tyres:false,auto:true});
+      }
+      i0=i1;
     }
   }
-  r.barriers.list=list;
+  bc.list=keep.concat(list);
+  return {made:list.length,kept:keep.length};
 }
 function kerbList(){
   const r=state.doc.race,R=state.race;
@@ -1666,7 +1767,7 @@ function barDown(sp,wp,e){
   if(h.act==='bend'){state.drag={type:'barEnd',i:h.i,end:h.end,d0:B.d0,d1:B.d1,sp0:sp,moved:false};return;}
   if(h.act==='bline'){
     const d=barDin(R,B,latAt(R,wp).d);
-    b.pts.push({pt:P(d),off:+barOff(B,d).toFixed(2)});state.bkey=b.pts.length-1;
+    b.pts.push({pt:P(d),off:+barOff(B,d).toFixed(2)});state.bkey=b.pts.length-1;delete b.auto;
     state.drag={type:'barKey',i:h.i,j:state.bkey,sp0:sp,moved:true};markDirty();
   }
 }
@@ -1677,8 +1778,8 @@ function barDrag(d,wp){
     const B=R.barriers.find(x=>x.i===d.i),k=b.pts[d.j]; if(!B||!k) return;
     const dd=clamp(barDin(R,B,q.d),B.d0,B.d1);
     const off=q.side===b.side?Math.max(0,Math.abs(q.lat)-q.e):0;
-    k.pt=P(dd);k.off=+clamp(off,0,150).toFixed(2);
-  }else{
+    k.pt=P(dd);k.off=+clamp(off,0,150).toFixed(2);delete b.auto;
+  }else{delete b.auto;
     if(d.end==='a'){let n=R.closed?((d.d1-q.d)%L+L)%L:d.d1-q.d;if(n<5||n>L*0.95) n=5;b.a=P(d.d1-n);}
     else{let n=R.closed?((q.d-d.d0)%L+L)%L:q.d-d.d0;if(n<5||n>L*0.95) n=5;b.b=P(d.d0+n);}
   }
@@ -1695,7 +1796,7 @@ function barSplitAt(i,d){
   const P=dd=>lineAt(R.line,R.sOf(dd)).pt,mid={pt:P(d),off:+barOff(B,d).toFixed(2)},left=[],right=[];
   for(const x of B.keys){const o={pt:b.pts[x.j].pt,off:b.pts[x.j].off};if(x.d<d) left.push(o);else if(x.d>d) right.push(o);}
   left.push(mid);right.unshift({pt:mid.pt,off:mid.off});
-  const nb={...b,a:mid.pt,pts:right};b.b=mid.pt;b.pts=left;r.barriers.list.splice(i+1,0,nb);
+  delete b.auto;const nb={...b,a:mid.pt,pts:right};b.b=mid.pt;b.pts=left;r.barriers.list.splice(i+1,0,nb);
   state.bsel=i;state.bkey=null;commit();return true;
 }
 const rdp=(pts,tol)=>{if(pts.length<3) return pts.slice();const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
@@ -1808,7 +1909,7 @@ function fillAt(wp){
 function barDelete(){
   const r=state.doc.race;if(state.bsel==null||!r.barriers.list) return false;
   const b=r.barriers.list[state.bsel];if(!b) return false;
-  if(state.bkey!=null&&b.pts.length>1){b.pts.splice(state.bkey,1);state.bkey=null;}
+  if(state.bkey!=null&&b.pts.length>1){b.pts.splice(state.bkey,1);state.bkey=null;delete b.auto;}
   else{r.barriers.list.splice(state.bsel,1);state.bsel=null;state.bkey=null;}
   commit();return true;
 }
@@ -1816,7 +1917,7 @@ function barSplit(){
   const R=state.race,r=state.doc.race,b=r.barriers.list&&r.barriers.list[state.bsel];if(!R||!b||state.bkey==null) return;
   const B=R.barriers.find(x=>x.i===state.bsel),k=b.pts[state.bkey],kd=B.keys.find(x=>x.j===state.bkey);if(!B||!k||!kd) return;
   const left=[],right=[];for(const x of B.keys){const o={pt:b.pts[x.j].pt,off:b.pts[x.j].off};if(x.d<=kd.d) left.push(o);if(x.d>=kd.d) right.push(o);}
-  const nb={...b,a:k.pt,pts:right};b.b=k.pt;b.pts=left;r.barriers.list.splice(state.bsel+1,0,nb);state.bkey=null;commit();
+  delete b.auto;const nb={...b,a:k.pt,pts:right};b.b=k.pt;b.pts=left;r.barriers.list.splice(state.bsel+1,0,nb);state.bkey=null;commit();
 }
 /* kerbs on the road wherever the barrier on that side is closer than a kerb width */
 function fitKerbs(){
@@ -2399,7 +2500,7 @@ function renderPanel(){
   const one=s&&state.sel.nodes.size===1?[...state.sel.nodes][0]:null;
   const oneInfo=one!=null&&s.nodes[one]?(s.nodes[one].smooth?'s':'c')+(cornerOf(s,one)?'k':''):'';
   const pcInfo=t==='select'&&s&&state.sel.piece!=null?'p'+state.sel.piece:'';
-  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs',raceKey=secR?[state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,(state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]&&rr.kerbs.list[state.ksel].bands||[]).map(b=>b.t).join('+'),state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface,state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
+  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs',raceKey=secR?[state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,(state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]&&rr.kerbs.list[state.ksel].bands||[]).map(b=>b.t).join('+'),state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface+rr.barriers.car+(rr.barriers.list?rr.barriers.list.filter(x=>x.auto).length:0),state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
   const wKey=t==='width'?[state.wsel,(rr.widths||[]).length,state.wsel!=null&&rr.widths&&rr.widths[state.wsel]?[rr.widths[state.wsel].ease,rr.widths[state.wsel].link].join(':'):'',!!state.race].join(','):'';
   const key=[raceKey,wKey,t,state.sel.path,[...state.sel.nodes].join(','),state.penPath?'d':'',state.ruler?'r':'',s?s.closed:'',s?s.nodes.length:'',state.arc.dir,state.arc.ghost,oneInfo,pcInfo].join('|');
   if(key!==ctxKey){ctxKey=key;$('ctx').innerHTML=ctxHTML(t,s);$('ctx').hidden=!$('ctx').innerHTML.trim();}
@@ -2450,15 +2551,7 @@ function ctxHTML(t,s){
         <p>A new zone goes on the longest straight without one. Drag its green circles to move the detection point, activation point and end. Up to four zones.</p>`;
     }
     if(sec==='runoff'){
-      const ro=r.runoff,ty=(v,l)=>`<button data-act="roType:${v}" aria-pressed="${ro.type===v}">${l}</button>`,hasB=r.barriers.list&&r.barriers.list.length;
-      return `${pick}${state.tool==='fill'?fillCtxHTML():barCtxHTML()}
-        ${hasB?'':`<h3>Quick run-off</h3>
-        <label class="check"><input type="checkbox" data-act="roOn" ${ro.on?'checked':''}> Run-off on bends, without barriers</label>
-        ${ro.on?`<div class="field"><span>Surface</span><div class="seg" role="group" aria-label="Run-off surface">${ty('mixed','Mixed')}${ty('tarmac','Tarmac')}${ty('gravel','Gravel')}</div></div>
-        <div class="field"><label for="roDepth">Depth</label><span class="in"><input class="num" id="roDepth" type="number" min="5" max="200" step="5" data-act="roDepth"> m</span></div>
-        ${ro.type==='mixed'?'<div class="field"><label for="roTar">Tarmac first</label><span class="in"><input class="num" id="roTar" type="number" min="0" max="200" step="5" data-act="roTar"> m</span></div>':''}
-        <div class="field"><label for="roR">On bends tighter than</label><span class="in"><input class="num" id="roR" type="number" min="10" max="2000" step="10" data-act="roR"> m</span></div>
-        <label class="check"><input type="checkbox" data-act="roBar" ${ro.barriers?'checked':''}> Tyre barriers at the edge</label>`:''}`}
+            return `${pick}${state.tool==='fill'?fillCtxHTML():barCtxHTML()}
         <h3>Draw your own</h3>
         <p>Draw a shape with the Pen or Line tool, then come back here and click it to choose what it is: grass, gravel, tarmac, sand, a grandstand, or a wall or barrier. Walls can be open lines.</p>`;
     }
@@ -2578,7 +2671,12 @@ function barCtxHTML(){
       <p>Alt-click a barrier to split it there. <b>Detach</b> turns it into a free path you can shape with the Pen tools.</p></div>`;
   }
   h+=`<div class="kv"><span>${bc.list&&bc.list.length?'Barriers':'No barriers yet'}</span><span data-live="bCount"></span></div>`;
-  h+=bc.list&&bc.list.length?`<button class="btn${state.barm?' solid':''}" data-act="bgen">${state.barm?'Replace my barriers':'Regenerate barriers'}</button>`:`<button class="btn" data-act="bgen">Generate barriers</button><p>Puts a barrier along both sides: a short verge on the straights and deeper run-off on the outside of bends, kept clear of buildings, trees and water.</p>`;
+  {const has=bc.list&&bc.list.length,nAuto=has?bc.list.filter(x=>x.auto).length:0,nEd=has?bc.list.length-nAuto:0;
+  h+=`<h3>Generate</h3><div class="field"><span>Run-off sized for</span></div>${sg(Object.entries(OT_CARS).map(([k,c])=>[k,c.label]),bc.car,'bcar','Car the run-off is sized for')}
+    <div class="field"><label for="bDepth">Deepest run-off</label><span class="in"><input class="num" id="bDepth" type="number" min="2" max="150" step="1" data-act="bDepth"> m</span></div>
+    <div class="field"><label for="bVerge">Verge on straights</label><span class="in"><input class="num" id="bVerge" type="number" min="0" max="50" step="0.5" data-act="bVerge"> m</span></div>
+    <p>Run-off goes where a car leaving the track would slide: deepest after each corner's apex and exit, straight on at the end of fast straights, a verge elsewhere. It stops halfway to other parts of the track and the pit lane (a concrete pit wall there), and short of buildings, trees and water. New barriers use the type and surface below.</p>`;
+  h+=has?`<div class="row"><button class="btn" data-act="bgen">Regenerate</button><button class="btn${state.barm?' solid':''}" data-act="bgenall">${state.barm?'Replace all, sure?':'Replace all'}</button></div><p>${nEd?`<b>Regenerate</b> keeps the ${nEd} barrier${nEd===1?'':'s'} you've edited and replaces the rest.`:'<b>Regenerate</b> replaces the barriers you haven\'t edited; edited ones are kept.'}</p>`:`<button class="btn" data-act="bgen">Generate barriers</button>`;}
   h+=`<h3>New barriers</h3>${sg(TY,bc.type,'bdefT','New barrier type')}${sg(SF,bc.surface,'bdefS','New run-off surface')}
     <ul><li><b>Click a barrier</b> or its run-off to select it</li><li><b>Drag a square</b> in, out or along to shape the run-off</li><li><b>Click the selected barrier</b> to add a point there</li><li><b>Drag a round end</b> to open or close a gap</li><li><b>Alt-click</b> a barrier, or use Split (X), to cut it in two</li><li><b>Delete</b> removes the selected point, or the whole barrier</li><li><b>Click beyond an edge</b> where there's no barrier to add one</li></ul>`;
   return h;
@@ -2650,7 +2748,7 @@ function refreshCtx(t,s){
     if(R.sectorLens) setLive('secLens',R.sectorLens.map(x=>(x/1000).toFixed(2)).join(' · ')+' km');
     setVal('turnMin',r.turnMin);
     setVal('carsIn',r.cars);setVal('gridGap',r.grid.gap);
-    setVal('kerbR',r.kerbs.maxR);setVal('kerbW',r.kerbs.width);setVal('roDepth',r.runoff.depth);setVal('roTar',r.runoff.tarmac);setVal('roR',r.runoff.maxR);
+    setVal('kerbR',r.kerbs.maxR);setVal('kerbW',r.kerbs.width);setVal('roDepth',r.runoff.depth);setVal('bDepth',r.barriers.depth);setVal('bVerge',r.barriers.verge);setVal('roTar',r.runoff.tarmac);setVal('roR',r.runoff.maxR);
     for(const z of R.drs){let L=z.dEnd-z.dAct;if(L<0) L+=R.L;setLive('drs'+z.i,Math.round(L)+' m · detect '+Math.round(((z.dAct-z.dDet)%R.L+R.L)%R.L)+' m before');}
     setLive('gridLen',R.gridNeed?Math.round(R.gridNeed)+' m':'—');
     setLive('gridNote',r.start&&R.gridNeed>R.gridAvail+0.5?'The grid needs '+Math.round(R.gridNeed)+' m but the straight behind the line has '+Math.round(R.gridAvail)+' m. Move the start line forward or space the slots closer.':'');
@@ -2699,8 +2797,8 @@ $('ctx').addEventListener('click',e=>{
   else if(act.startsWith('kbdel:')){const k=kbEnsure();if(k&&k.bands.length>1){k.bands.splice(+act.slice(6),1);k.bands[0].gap=0;commit();}}
   else if(act==='kdel'){kerbDelete();}
   else if(act==='kfit'){const n=fitKerbs();commit();toast(n?n+' kerb'+(n===1?'':'s')+' moved to fit the barriers.':'Kerbs already fit the barriers.');}
-  else if(act.startsWith('btype:')){const b=barList()[state.bsel];if(b){b.type=act.slice(6);commit();}}
-  else if(act.startsWith('bsurf:')){const b=barList()[state.bsel];if(b){b.surface=act.slice(6);commit();}}
+  else if(act.startsWith('btype:')){const b=barList()[state.bsel];if(b){b.type=act.slice(6);delete b.auto;commit();}}
+  else if(act.startsWith('bsurf:')){const b=barList()[state.bsel];if(b){b.surface=act.slice(6);delete b.auto;commit();}}
   else if(act.startsWith('bdefT:')){state.doc.race.barriers.type=act.slice(6);commit();}
   else if(act.startsWith('fillK:')){state.fillKind=act.slice(6);}
   else if(act.startsWith('bdefS:')){state.doc.race.barriers.surface=act.slice(6);commit();}
@@ -2709,7 +2807,8 @@ $('ctx').addEventListener('click',e=>{
   else if(act==='bsplit'){barSplit();}
   else if(act==='bdetach'){barDetach();return;}
   else if(act==='battach'){barAttach(selPath());return;}
-  else if(act==='bgen'){const r=state.doc.race;if(r.barriers.list&&r.barriers.list.length&&!state.barm){state.barm=true;}else{state.barm=false;state.bsel=null;state.bkey=null;generateBarriers();commit();toast(r.barriers.list.length+' barriers generated. Shape them with the Barriers tool.');}}
+  else if(act==='bgen'||act==='bgenall'){const r=state.doc.race,all=act==='bgenall';if(all&&!state.barm){state.barm=true;}else{state.barm=false;state.bsel=null;state.bkey=null;const res=generateBarriers(all);commit();if(res) toast(res.made+' barriers generated'+(res.kept?', '+res.kept+' edited kept':'')+'. Shape them with the Barriers tool.');}}
+  else if(act.startsWith('bcar:')){const bc=state.doc.race.barriers,c=OT_CARS[act.slice(5)];if(c){bc.car=act.slice(5);bc.depth=c.depth;bc.verge=c.verge;commit();}}
   else if(act==='kregen'){if(!state.karm){state.karm=true;}else{state.karm=false;state.ksel=null;state.doc.race.kerbs.list=null;commit();toast('Kerbs regenerated on every bend tighter than '+state.doc.race.kerbs.maxR+' m.');}}
   else if(act==='makeRace'){if(s) makeRaceTrack(s);}
   else if(act==='makePit'){if(s) makePitLane(s);}
@@ -2756,7 +2855,7 @@ $('ctx').addEventListener('input',e=>{
     else if(act==='barOn') r.barriers.on=el.checked;
     else if(act==='linesOn') r.lines.on=el.checked;
     else if(act==='lockOn') r.locked=el.checked;
-    else if(act==='btyres'){const b=r.barriers.list&&r.barriers.list[state.bsel];if(b) b.tyres=el.checked;}
+    else if(act==='btyres'){const b=r.barriers.list&&r.barriers.list[state.bsel];if(b){b.tyres=el.checked;delete b.auto;}}
     else if(act==='roOn') r.runoff.on=el.checked;
     else if(act==='roBar') r.runoff.barriers=el.checked;
     else if(act==='wlink'){const k=r.widths[state.wsel];if(k){k.link=el.checked;if(el.checked){const m=+((k.l+k.r)/2).toFixed(2);k.l=m;k.r=m;}}}
@@ -2781,7 +2880,8 @@ $('ctx').addEventListener('input',e=>{
   }
   if(act==='wL'||act==='wR'){const v=parseFloat(el.value),k=state.doc.race&&state.doc.race.widths[state.wsel];if(!k||!isFinite(v)||v<0.5) return;const c=clamp(v,0.5,40);if(k.link){k.l=c;k.r=c;}else k[act==='wL'?'l':'r']=c;markDirty();render();return;}
   if(act==='lineW'){const v=parseFloat(el.value);if(!isFinite(v)) return;state.doc.race.lines.width=clamp(v,0.05,0.6);markDirty();render();return;}
-  if(act==='bOff'){const v=parseFloat(el.value),b=state.doc.race&&state.doc.race.barriers.list&&state.doc.race.barriers.list[state.bsel],k=b&&b.pts[state.bkey];if(!k||!isFinite(v)||v<0) return;k.off=clamp(v,0,150);markDirty();render();return;}
+  if(act==='bDepth'||act==='bVerge'){const v=parseFloat(el.value),bc=state.doc.race&&state.doc.race.barriers;if(!bc||!isFinite(v)) return;if(act==='bDepth'){if(v<2) return;bc.depth=clamp(v,2,150);}else bc.verge=clamp(v,0,50);markDirty();return;}
+  if(act==='bOff'){const v=parseFloat(el.value),b=state.doc.race&&state.doc.race.barriers.list&&state.doc.race.barriers.list[state.bsel],k=b&&b.pts[state.bkey];if(!k||!isFinite(v)||v<0) return;k.off=clamp(v,0,150);delete b.auto;markDirty();render();return;}
   if(act==='turnMin'){const v=parseFloat(el.value);if(isFinite(v)&&v>=1&&v<=90&&state.doc.race){state.doc.race.turnMin=v;markDirty();render();}return;}
   const v=parseFloat(el.value); if(!isFinite(v)) return;
   const s=selPath();
