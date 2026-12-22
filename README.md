@@ -87,6 +87,7 @@ Free barriers and ground:
 
 - Draw a barrier with the Pen or Line tool (it snaps to the ends of edge barriers), then choose its type in the Barriers section. The Pen tools edit it like any path.
 - **Fill (F):** choose grass, gravel, tarmac or sand and click an area enclosed by the track, barriers, walls, other ground or buildings. It becomes a ground shape you can reshape with Direct select. If the area isn't closed within 300 m, it tells you instead.
+- **Grass everywhere** (View section): shows all ground you haven't filled as grass, and marks it so in the Track Pack (`ground: "grass"`). An edge barrier's run-off can be painted too: Fill colours one barrier's run-off at a time, so Alt-click to split a barrier where a tarmac patch should start or stop.
 - **Dividers:** to split an area, say gravel then grass, draw a line and make it a **Divider**. It bounds fills but isn't a wall.
 - Ground you don't fill counts as grass in the open and pavement next to buildings.
 - Barriers follow the track edges when you reshape the track, and go into the drawing and the Track Pack (barrier lines with their types, and run-off polygons with their surfaces).
