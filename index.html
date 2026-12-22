@@ -391,6 +391,9 @@ body.nopanel .panel{display:none}
       <label class="check"><input type="checkbox" id="vArrow"> Direction arrow</label>
       <label class="check"><input type="checkbox" id="vSnap"> Snap to grid</label>
       <p class="refnote">Name turns in the <b>Race</b> section.</p>
+      <h3>Ground</h3>
+      <label class="check"><input type="checkbox" id="vGround"> Grass everywhere</label>
+      <p class="refnote">Everything you haven't filled is grass, in the editor and the Track Pack. Paint tarmac, gravel or sand on top with Fill (F), one barrier's run-off at a time.</p>
     </div>
 
     <div class="sect" id="refSect" data-in="view" hidden>
@@ -638,7 +641,7 @@ function samplePiece(pc){
 function defaultRace(){return {loop:null,reversed:false,start:null,sectors:null,arrows:true,numbers:true,names_on:true,turnMin:15,names:{},cars:20,
   grid:{pole:'auto',first:8,gap:8},pit:{path:null,width:10,boxLen:14,depth:9,centre:null,flipSide:false},
   kerbs:{on:true,maxR:250,width:1.5,off:{},place:'beyond',list:null},drs:[],widths:[],checks:{minR:10,minW:6,maxGrad:8},
-  runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false};}
+  runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false,ground:'none'};}
 function cleanRace(r){
   const d=defaultRace(); if(!r||typeof r!=='object') return d;
   const pt=a=>Array.isArray(a)&&a.length===2&&isFinite(a[0])&&isFinite(a[1])?[+a[0],+a[1]]:null;
@@ -658,7 +661,7 @@ function cleanRace(r){
     if(Array.isArray(k.bands)){const bs=k.bands.slice(0,6).map(cb).filter(Boolean);if(bs.length) o.bands=bs;}return o;}).filter(Boolean);
   if(Array.isArray(r.drs)) d.drs=r.drs.slice(0,4).map(z=>z&&{d:pt(z.d),a:pt(z.a),e:pt(z.e)}).filter(z=>z&&z.d&&z.a&&z.e);
   const wl=r.lines||{};d.lines.on=wl.on!==false;if(isFinite(wl.width)) d.lines.width=clamp(+wl.width,0.05,0.6);
-  d.locked=r.locked===true;
+  d.locked=r.locked===true; d.ground=r.ground==='grass'?'grass':'none';
   const bz=r.barriers||{};d.barriers.on=bz.on!==false;
   const BT=['concrete','armco','tyres'],BS=['grass','tarmac','gravel'];
   if(BT.includes(bz.type)) d.barriers.type=bz.type; if(BS.includes(bz.surface)) d.barriers.surface=bz.surface;
@@ -1853,7 +1856,7 @@ function fillCtxHTML(){
   return `<h3>Fill ground</h3><div class="seg quad" role="group" aria-label="Ground to fill">${K.map(([v,l])=>`<button data-act="fillK:${v}" aria-pressed="${state.fillKind===v}">${l}</button>`).join('')}</div>
     <p>Click an area enclosed by the track, barriers, walls, dividers, other ground or buildings. It becomes a ground shape you can reshape with Direct select.</p>
     <p>To split an area, say gravel then grass, draw a line with the Pen first and make it a <b>Divider</b>.</p>
-    <p>Edge barriers already have their run-off; to change one, select the barrier and set its run-off, or split it first.</p>
+    <p>To paint an edge barrier's run-off, click inside it: each barrier's run-off fills on its own. Alt-click the barrier to split it first if only part should change.</p>
     <p>Ground you don't fill counts as grass in the open and pavement next to buildings.</p>`;
 }
 /* flood fill on a 0.5 m raster around the click, bounded by everything solid, then traced back to a shape */
@@ -1866,7 +1869,7 @@ function fillAt(wp){
   if(R){const o=trackOutline(R,2);g.beginPath();if(R.closed){poly(o.A,true);poly(o.B,true);g.fill('evenodd');}else{poly(o.A.concat(o.B.slice().reverse()),true);g.fill();}
     stroke(o.A,0.4,R.closed);stroke(o.B,0.4,R.closed);
     if(R.pit) stroke(pathPoly(R.pit.p),R.pit.width,false);
-    for(const B of R.barriers){const bg=barGeo(R,B);stroke(bg.line,0.7,false);g.beginPath();poly(bg.poly,true);g.fill();}}
+    for(const B of R.barriers){const bg=barGeo(R,B);stroke(bg.line,0.7,false);stroke(bg.poly,0.3,true);}}   // run-off can be painted; each barrier's run-off is its own area
   for(const p of doc.paths){
     if(R&&(p===R.p||(R.pit&&p===R.pit.p))) continue;
     const pts=pathPoly(p);if(pts.length<2) continue;
@@ -2143,6 +2146,12 @@ function pill(x,y,text,cls){
   const w=text.length*6.7+14;
   return `<g><rect class="${cls||'pill'}" x="${(x-w/2).toFixed(1)}" y="${(y-10).toFixed(1)}" width="${w.toFixed(1)}" height="20"></rect><text class="pill-t" x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle">${esc(text)}</text></g>`;
 }
+/* extent of the grass ground: everything drawn, plus 300 m */
+function groundBox(){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const p of state.doc.paths) for(const q of pathPoly(p)){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}
+  if(!isFinite(x0)) return null;const m=300;return [x0-m,y0-m,x1+m,y1+m].map(v=>+v.toFixed(1));
+}
 function draw(){
   const {z,tx,ty}=state.view,doc=state.doc,W=doc.width;
   state.bakes=new Map(doc.paths.map(p=>[p.id,bake(p)]));
@@ -2155,7 +2164,8 @@ function draw(){
         `<pattern id="gmaj" patternUnits="userSpaceOnUse" width="${b}" height="${b}" x="${mod(tx,b)}" y="${mod(ty,b)}"><path class="g2" d="M${b} 0H0V${b}"></path></pattern></defs>`+
         `<rect width="100%" height="100%" fill="url(#gmin)"></rect><rect width="100%" height="100%" fill="url(#gmaj)"></rect>`;
   s+=`<g transform="matrix(${z} 0 0 ${z} ${tx} ${ty})">`;
-  /* ground layers: surfaces, run-off, grandstands */
+  /* ground layers: grass everywhere (if chosen), surfaces, run-off, grandstands */
+  if(rr.ground==='grass'){const gb=groundBox();if(gb) s+=`<rect class="sf sf-grass" x="${gb[0]}" y="${gb[1]}" width="${gb[2]-gb[0]}" height="${gb[3]-gb[1]}" rx="40"></rect>`;}
   const ROs=R?runoffShapes(R,rr.runoff,W):[];
   for(const o of ROs){if(o.gravel) s+=`<path class="sf sf-gravel" d="${polyD(o.gravel,true)}"></path>`;if(o.tarmac) s+=`<path class="sf sf-tarmac" d="${polyD(o.tarmac,true)}"></path>`;}
   if(R) for(const B of R.barriers){const g=barGeo(R,B);s+=`<path class="sf sf-${B.surface}" d="${polyD(g.poly,true)}"></path>`;}
@@ -3042,11 +3052,11 @@ $('panelBtn').addEventListener('click',()=>togglePanel());
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
 try{if(localStorage.getItem('circuit.panel')==='0') togglePanel(false);}catch(_){}
 /* view settings */
-function syncView(){const r=state.doc.race||{};$('vNum').checked=r.numbers!==false;$('vNames').checked=r.names_on!==false;$('vArrow').checked=r.arrows!==false;$('vSnap').checked=state.snap;}
+function syncView(){const r=state.doc.race||{};$('vNum').checked=r.numbers!==false;$('vNames').checked=r.names_on!==false;$('vArrow').checked=r.arrows!==false;$('vSnap').checked=state.snap;$('vGround').checked=r.ground==='grass';}
 $('viewSect').addEventListener('change',e=>{
   const r=state.doc.race,id=e.target.id; if(!r) return;
   if(id==='vSnap'){state.snap=e.target.checked;$('snapBtn').setAttribute('aria-pressed',String(state.snap));return;}
-  if(id==='vNum') r.numbers=e.target.checked; else if(id==='vNames') r.names_on=e.target.checked; else if(id==='vArrow') r.arrows=e.target.checked;
+  if(id==='vNum') r.numbers=e.target.checked; else if(id==='vNames') r.names_on=e.target.checked; else if(id==='vArrow') r.arrows=e.target.checked; else if(id==='vGround') r.ground=e.target.checked?'grass':'none';
   commit();render();
 });
 $('undoBtn').addEventListener('click',undo);
@@ -3291,7 +3301,7 @@ async function buildTrackPack(){
     centrelineColumns:['distance','x','y','z','leftHalfWidth','rightHalfWidth','headingX','headingY'],centreline:centre,
     start:{distance:0,...slot(lineAt(R.line,R.s0).pt,R.travelTan(R.s0))},
     sectors:(R.sectors||[]).map(sv=>r2(R.dOf(sv))).sort((a,b)=>a-b),
-    turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,
+    ground:r.ground==='grass'?'grass':null,turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,
     whiteLines:r.lines.on?{width:r.lines.width,left:edgeLinePts(R,'L',r.lines.width).map(P),right:edgeLinePts(R,'R',r.lines.width).map(P)}:null,
     ground:{default:'grass',nearBuildings:'pavement',rule:'Unfilled ground is grass in the open and pavement within 8 m of a building'},
     barriers:R.barriers.map(B=>{const g=barGeo(R,B);return {side:B.side==='L'?'left':'right',type:B.type==='concrete'?'concrete wall with debris fence':B.type,tyreWall:B.tyres,surface:B.surface,from:r2(B.d0%R.L),to:r2(B.d1%R.L),offsets:B.keys.map(k=>({d:r2(k.d%R.L),off:r2(k.off)})),line:g.line.map(P),tyreLine:B.tyres?g.tyre.map(P):null,runoff:g.poly.map(P)};}),
