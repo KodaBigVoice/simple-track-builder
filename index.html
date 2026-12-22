@@ -3301,9 +3301,9 @@ async function buildTrackPack(){
     centrelineColumns:['distance','x','y','z','leftHalfWidth','rightHalfWidth','headingX','headingY'],centreline:centre,
     start:{distance:0,...slot(lineAt(R.line,R.s0).pt,R.travelTan(R.s0))},
     sectors:(R.sectors||[]).map(sv=>r2(R.dOf(sv))).sort((a,b)=>a-b),
-    ground:r.ground==='grass'?'grass':null,turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,
+    turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,
     whiteLines:r.lines.on?{width:r.lines.width,left:edgeLinePts(R,'L',r.lines.width).map(P),right:edgeLinePts(R,'R',r.lines.width).map(P)}:null,
-    ground:{default:'grass',nearBuildings:'pavement',rule:'Unfilled ground is grass in the open and pavement within 8 m of a building'},
+    ground:r.ground==='grass'?{default:'grass',nearBuildings:'grass',rule:'Grass everywhere you have not filled'}:{default:'grass',nearBuildings:'pavement',rule:'Unfilled ground is grass in the open and pavement within 8 m of a building'},
     barriers:R.barriers.map(B=>{const g=barGeo(R,B);return {side:B.side==='L'?'left':'right',type:B.type==='concrete'?'concrete wall with debris fence':B.type,tyreWall:B.tyres,surface:B.surface,from:r2(B.d0%R.L),to:r2(B.d1%R.L),offsets:B.keys.map(k=>({d:r2(k.d%R.L),off:r2(k.off)})),line:g.line.map(P),tyreLine:B.tyres?g.tyre.map(P):null,runoff:g.poly.map(P)};}),
     widthKeyframes:(r.widths||[]).map(k=>({distance:r2(R.dOf(lineProject(R.line,k.pt).s)),left:k.l,right:k.r,blend:k.ease})),
     reference:ref?{attribution:ref.attribution||'',layers:ref.layers.map(l=>({id:l.id,name:l.name,limit:l.limit,polys:l.polys,lines:l.lines})),terrain:ref.terrain||null}:null};
