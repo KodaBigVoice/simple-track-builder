@@ -1,0 +1,30 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Fill in the secrets when Render asks.
+services:
+  - type: web
+    name: fasttrack-export
+    runtime: docker
+    dockerfilePath: server/Dockerfile
+    dockerContext: .
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://kodabigvoice.github.io
+      - key: SITE_URL
+        value: https://kodabigvoice.github.io/simple-track-builder/
+      - key: PAYMENTS_ENABLED
+        value: "false"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICES
+        sync: false

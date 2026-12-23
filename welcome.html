@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastTrack: design a circuit, drive it in Assetto Corsa</title>
+<meta name="description" content="Draw a racing circuit in your browser and download it as an Assetto Corsa track: kerbs, pit lane, grid, AI line and run-off included. Your first track is free.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#fafaf8;--panel:#fff;--ink:#111;--muted:#5d5d58;--line:#e2e1dc;--accent:#d7261e;--ok:#1f7a3a;--f:'Archivo','Helvetica Neue',Arial,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand i{width:14px;height:14px;background:var(--accent)}
+header nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:15px}
+header nav a{text-decoration:none;color:var(--muted)}
+header nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border:1px solid var(--ink);background:var(--ink);color:#fff;font:600 16px var(--f);text-decoration:none;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn.ghost{background:transparent;color:var(--ink)}
+header .btn{height:38px;padding:0 16px;font-size:14px;color:#fff}
+.hero{padding-top:72px;padding-bottom:40px}
+.hero h1{font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.035em;margin:0 0 22px;font-weight:800;max-width:900px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:20px;color:var(--muted);max-width:640px;margin:0 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.cta small{color:var(--muted);font-size:14px;margin-left:6px}
+.shot{margin:48px 0 0;border:1px solid var(--ink);box-shadow:0 30px 60px -30px rgba(0,0,0,.35);background:#fff}
+.shot img{display:block;width:100%;height:auto}
+section{padding:84px 0;border-top:1px solid var(--line)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 18px;font-weight:800;max-width:760px}
+.lede{color:var(--muted);max-width:640px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:44px;border:1px solid var(--ink)}
+.step{padding:28px 26px 30px;border-right:1px solid var(--ink);background:var(--panel)}
+.step:last-child{border-right:0}
+.step b{display:block;font:500 13px var(--mono);color:var(--accent);margin-bottom:18px}
+.step h3{margin:0 0 8px;font-size:21px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--muted);font-size:16px}
+.split{display:grid;grid-template-columns:1fr 1.15fr;gap:56px;align-items:center}
+.split img{width:100%;height:auto;display:block;border:1px solid var(--ink)}
+.feat{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:0}
+.feat li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
+.feat li:first-child{border-top:1px solid var(--line)}
+.feat li::before{content:"";width:10px;height:10px;background:var(--accent);margin-top:8px}
+.feat b{display:block}
+.feat span{color:var(--muted)}
+.price{display:grid;grid-template-columns:repeat(3,1fr);margin-top:44px;border:1px solid var(--ink)}
+.tier{padding:28px 26px;border-right:1px solid var(--ink);background:var(--panel);display:flex;flex-direction:column;gap:10px}
+.tier:last-child{border-right:0}
+.tier.hi{background:var(--ink);color:#fff}
+.tier.hi p{color:#c9c9c4}
+.tier h3{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em}
+.tier .amt{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.tier p{margin:0;color:var(--muted);font-size:15px}
+.note{margin-top:18px;font-size:14px;color:var(--muted)}
+.faq{margin-top:36px;border-top:1px solid var(--ink)}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-weight:400;font-size:24px;line-height:1;color:var(--muted)}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:var(--muted);max-width:760px}
+.final{background:var(--ink);color:#fff;border-top:0;text-align:left}
+.final h2{color:#fff}
+.final .lede{color:#c9c9c4;margin-bottom:28px}
+.final .btn{background:var(--accent);border-color:var(--accent)}
+footer{padding:28px 0;font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:860px){
+  .steps,.price{grid-template-columns:1fr}
+  .step,.tier{border-right:0;border-bottom:1px solid var(--ink)}
+  .step:last-child,.tier:last-child{border-bottom:0}
+  .split{grid-template-columns:1fr;gap:32px}
+  header nav a:not(.btn){display:none}
+  .hero{padding-top:48px}
+  .eyebrow{letter-spacing:.06em}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#"><i></i>FastTrack</a>
+  <nav><a href="#how">How it works</a><a href="#features">What you get</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a class="btn" href="./">Open the builder</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <p class="eyebrow">Track builder for Assetto Corsa</p>
+  <h1>Draw a circuit.<br><span>Drive it tonight.</span></h1>
+  <p>Design a racing circuit in your browser, then download it as a ready-to-drive Assetto Corsa track. Kerbs, pit lane, grid, AI line and run-off included. No 3D modelling, no ksEditor.</p>
+  <div class="cta"><a class="btn" href="./">Start building, free</a><a class="btn ghost" href="#how">See how it works</a><small>Your first track download is free.</small></div>
+  <figure class="shot"><img src="site/builder.jpg" width="1800" height="1080" alt="The FastTrack builder showing Whilton Mill reimagined as an F1 circuit, with kerbs, pit lane and the Track setup panel"></figure>
+</div>
+
+<section id="how"><div class="wrap">
+  <p class="eyebrow">How it works</p>
+  <h2>From a blank page to the grid in three steps.</h2>
+  <p class="lede">Everything happens in your browser. You only need Assetto Corsa for the last bit.</p>
+  <div class="steps">
+    <div class="step"><b>01</b><h3>Draw</h3><p>Click and drag to lay out straights and corners, or trace a real place over the map. Set widths, round off corners, add elevation from real terrain.</p></div>
+    <div class="step"><b>02</b><h3>Set it up</h3><p>Track setup walks you through the start line, grid, pit lane, kerbs, barriers and run-off. The button turns green when your track is race-ready.</p></div>
+    <div class="step"><b>03</b><h3>Drive</h3><p>Download your track and drag the folder into <code>assettocorsa/content/tracks</code>. Pick it in Content Manager and go.</p></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap split">
+  <div>
+    <p class="eyebrow">What you get</p>
+    <h2>A proper race track, not just a ribbon of tarmac.</h2>
+    <ul class="feat">
+      <li><div><b>Kerbs you draw yourself</b><span>Flat, sausage and rumble kerbs, stacked and tapered, that buzz the way they should.</span></div></li>
+      <li><div><b>Pit lane, garages and a full grid</b><span>Boxes, grid slots and pit markers placed and facing the right way.</span></div></li>
+      <li><div><b>An AI line that drives</b><span>A smooth racing line, worked out for your layout, so AI opponents can race you.</span></div></li>
+      <li><div><b>Real elevation</b><span>Bring in terrain and your track follows the hills, with gradients checked as you go.</span></div></li>
+      <li><div><b>Run-off and barriers</b><span>Grass, gravel, tarmac or sand, tyre walls, armco and concrete, all drivable.</span></div></li>
+      <li><div><b>Checks before you download</b><span>Tight corners, narrow spots, steep gradients and a grid that doesn’t fit get flagged early.</span></div></li>
+    </ul>
+  </div>
+  <img src="site/detail.jpg" width="1400" height="949" alt="Close-up of corners with kerbs and run-off drawn in the builder" loading="lazy">
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <p class="eyebrow">Pricing</p>
+  <h2>Design for free. Pay only to drive.</h2>
+  <p class="lede">The builder, the checks and the previews are free, always. You only pay when you download a track for Assetto Corsa, and once a track is yours, re-downloading it after changes is free.</p>
+  <div class="price">
+    <div class="tier hi"><h3>First track</h3><div class="amt">Free</div><p>One track download per account, with every feature.</p></div>
+    <div class="tier"><h3>More tracks</h3><div class="amt">Soon</div><p>Pay per track, with bundles for builders who make a lot.</p></div>
+    <div class="tier"><h3>Re-downloads</h3><div class="amt">Free</div><p>Tweak a track you’ve unlocked and download it again as often as you like.</p></div>
+  </div>
+  <p class="note">FastTrack is in beta. Paid tracks open after the beta.</p>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <p class="eyebrow">Questions</p>
+  <h2>Good to know.</h2>
+  <div class="faq">
+    <details><summary>Do I need any other software?</summary><p>Just Assetto Corsa on PC. Content Manager is recommended but not required. You don’t need Blender, ksEditor or any 3D modelling.</p></details>
+    <details><summary>How do I install a track?</summary><p>Unzip the download and drag the folder into <code>assettocorsa/content/tracks</code>. It appears in the track list next time you start the game.</p></details>
+    <details><summary>Can I recreate a real circuit or a local road?</summary><p>Yes. Trace over a map and bring in real terrain for the elevation. Please only share tracks you have the right to share.</p></details>
+    <details><summary>Where are my tracks saved?</summary><p>In your browser, automatically. Download the project file from File or Download to keep a copy or move to another computer.</p></details>
+    <details><summary>Does it work with Assetto Corsa Competizione or EVO?</summary><p>Not yet. FastTrack builds tracks for the original Assetto Corsa.</p></details>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <h2>Your circuit is one evening away.</h2>
+  <p class="lede">Open the builder, draw a loop, and work through Track setup until it goes green.</p>
+  <a class="btn" href="./">Start building, free</a>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>FastTrack · a simple track builder for Assetto Corsa</span><span>Assetto Corsa is a trademark of its owners. FastTrack isn’t affiliated with them.</span></div></footer>
+</body>
+</html>
