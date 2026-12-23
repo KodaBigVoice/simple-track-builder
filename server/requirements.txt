@@ -1,0 +1,12 @@
+# versions the server was tested with
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+httpx==0.29.0
+stripe==17.2.0
+numpy==1.26.4
+scipy==1.17.1
+shapely==2.2.0
+cvxpy==1.7.5
+clarabel==0.11.1
+Pillow==13.0.0

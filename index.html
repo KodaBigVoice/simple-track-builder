@@ -96,6 +96,31 @@ body.lblon .toolbar:hover .lblhide{display:flex}
 .mcol{min-width:0;display:flex;flex-direction:column;gap:6px}
 .mcol>.sect,.mcol>.segs{padding:12px 0 6px;border-bottom:1px solid var(--line)}
 @media (max-width:760px){.mbody{grid-template-columns:1fr}}
+.mbox.small{width:min(440px,100%)}
+.mpad{padding:18px 20px 22px;display:flex;flex-direction:column;gap:12px}
+.mpad p{margin:0;font-size:14px;line-height:1.5}
+.mpad .muted{color:var(--muted);font-size:13px}
+.mpad input[type=email]{height:44px;border:1px solid var(--ink);padding:0 12px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink)}
+.mpad .err{color:var(--accent);font-size:13px}
+.mi:disabled{opacity:.55;cursor:default}.mi:disabled:hover{background:transparent}
+.acct{padding:12px 14px;border-top:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;gap:6px}
+.acct .who{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acct .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct small{color:var(--muted)}
+.prog{height:4px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:30%;background:var(--ink);animation:prog 1.2s ease-in-out infinite}
+@keyframes prog{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.guide{position:fixed;inset:0;z-index:55}
+.guide[hidden]{display:none}
+.ghole{position:fixed;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,20,.55);transition:all .25s ease;pointer-events:none}
+.gcard{position:fixed;width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.3);padding:16px 18px;display:flex;flex-direction:column;gap:8px;transition:left .25s ease,top .25s ease}
+.gcard .gstep{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gcard h2{margin:0;font-size:17px;font-weight:800}
+.gcard p{margin:0;font-size:14px;line-height:1.5}
+.gcard .gbtns{display:flex;align-items:center;gap:8px;margin-top:6px}
+.gcard .gbtns .linkb{margin-right:auto}
+.gdots{display:flex;gap:5px}.gdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdots i.on{background:var(--ink)}
+.lib-guide{padding:0 14px 12px;display:flex;justify-content:center}
 .st1{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tright{display:flex;gap:2px;position:sticky;right:0;margin-left:auto;padding-left:0;background:var(--bg);z-index:2}
 @media (max-width:1620px){ #zoomOut,#zoomIn{display:none} }
@@ -327,7 +352,9 @@ body.nopanel .panel{display:none}
 .ctx{display:flex;flex-direction:column;gap:10px}
 .dlbar{position:sticky;bottom:0;z-index:3;background:var(--panel);margin:auto -24px -20px;padding:14px 24px 16px;display:flex;gap:8px;border-top:1px solid var(--line);box-shadow:0 -8px 16px -10px rgba(0,0,0,.18)}
 .dlbar .btn{flex:1;white-space:nowrap;padding:0 10px}
-#rdPack{flex:1.7}
+#rdPack{flex:none;width:100%;height:42px}
+.dlbar{flex-direction:column}
+.dlsub{display:flex;gap:16px;justify-content:center}
 .ctx h3,.sect h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .ctx p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
 .ctx ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);line-height:1.4}
@@ -508,7 +535,7 @@ body.nopanel .panel{display:none}
 
 
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
-    <div class="dlbar" data-in="ready"><button class="btn" id="rdPack">Download Track Pack</button><button class="btn" id="rdJson">Project file</button></div>
+    <div class="dlbar" data-in="ready"><button class="btn" id="rdPack">Download for Assetto Corsa</button><div class="dlsub"><button class="linkb" id="rdTp">Track Pack</button><button class="linkb" id="rdJson">Project file</button></div></div>
   </aside>
 </div>
 <div class="menu lib" id="lib" hidden>
@@ -517,8 +544,11 @@ body.nopanel .panel{display:none}
   <div class="lib-list" id="libList"></div>
   <div class="lib-foot" id="libFoot"></div>
   <div class="lib-files lib-set"><button class="btn solid" id="setOpen">Settings and track info</button></div>
+  <div class="lib-guide"><button class="linkb" id="guideOpen">Show the quick guide</button></div>
+  <div class="acct" id="acct" hidden></div>
 </div>
 <div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
+  <button class="mi acmi" role="menuitem" data-dl="ac"><b>Assetto Corsa track</b><span>.zip · drag the folder into content/tracks</span><span class="gate" id="acGate"></span></button>
   <button class="mi" role="menuitem" data-dl="json"><b>Project file</b><span>.json · editable; open it here on any device</span></button>
   <button class="mi" role="menuitem" data-dl="svg"><b>Drawing</b><span>.svg · to scale, 1 unit = 1 metre</span></button>
   <button class="mi" role="menuitem" data-dl="pack"><b>Track Pack</b><span>.zip · everything for the Assetto Corsa build</span><span class="gate" id="packGate"></span></button>
@@ -569,6 +599,13 @@ body.nopanel .panel{display:none}
     </div>
   </div>
 </div>
+<div class="modal" id="authDlg" hidden>
+  <div class="mbox small" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="mhead"><h2 id="authTitle">Sign in</h2><button class="btn" id="authClose">Close</button></div>
+    <div class="mpad" id="authBody"></div>
+  </div>
+</div>
+<div class="guide" id="guide" hidden><div class="ghole" id="ghole"></div><div class="gcard" id="gcard" role="dialog" aria-live="polite" aria-labelledby="gTitle"></div></div>
 <div class="fly" id="fly" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -1254,13 +1291,13 @@ function exampleDoc(){
   race.loop=pid; race.start=[520,0]; race.sectors=[[840,-420],[-60,-560]];
   const pitId=uid(); race.pit.path=pitId;
   const pit=[[50,-6,0],[150,-32,40],[650,-32,40],[750,-6,0]];
-  return {id:uid(),name:'Example circuit',width:12,example:true,race,paths:[
+  return {id:uid(),key:'k'+uid().slice(1),name:'Example circuit',width:12,example:true,race,paths:[
     {id:pid,closed:true,nodes:raw.map(r=>({x:r[0],y:r[1],hi:null,ho:null,smooth:false,r:r[2]}))},
     {id:pitId,closed:false,nodes:pit.map(r=>({x:r[0],y:r[1],hi:null,ho:null,smooth:false,r:r[2]}))},
     {id:uid(),closed:false,role:'wall',kind:'concrete',nodes:[[170,-19],[630,-19]].map(r=>({x:r[0],y:r[1],hi:null,ho:null,smooth:false,r:0}))},
     {id:uid(),closed:true,role:'stand',nodes:[[300,26],[640,26],[640,46],[300,46]].map(r=>({x:r[0],y:r[1],hi:null,ho:null,smooth:false,r:0}))}]};
 }
-function blankDoc(){return {id:uid(),name:'Untitled circuit',width:12,race:defaultRace(),paths:[]};}
+function blankDoc(){return {id:uid(),key:'k'+uid().slice(1),name:'Untitled circuit',width:12,race:defaultRace(),paths:[]};}
 function uid(){return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 
 /* ---------------- state ---------------- */
@@ -2931,7 +2968,7 @@ $('ctx').addEventListener('click',e=>{
   if(act.startsWith('grp:')){const k=act.slice(4),el=btn;state.grp[k]=el.getAttribute('aria-expanded')!=='true';ctxKey='';render();return;}
   if(act==='setDone'){setSection(state.prevSec&&state.prevSec!=='settings'?state.prevSec:'race');return;}
   if(act.startsWith('go:')){const g=act.slice(3);if(g.startsWith('sec:')) setSection(g.slice(4)); else if(g.startsWith('grp:')){state.grp[g.slice(4)]=true;setSection('race');}return;}
-  if(act==='dlAnyway'){state.dlGate=false;state.dlAnyway=true;$('dlMenu').querySelector('[data-dl="pack"]').click();return;}
+  if(act==='dlAnyway'){const w=state.dlGate==='ac'?'ac':'pack';state.dlGate=false;state.dlAnyway=true;$('dlMenu').querySelector(`[data-dl="${w}"]`).click();return;}
   if(act.startsWith('dl:')){const b=document.querySelector(`#dlMenu [data-dl="${act.slice(3)}"]`);if(b) b.click();return;}
   if(act.startsWith('ground:')&&state.doc.race){state.doc.race.ground=act.slice(7);commit();ctxKey='';render();return;}
   if(act==='finish'){state.penPath=null;}
@@ -3174,7 +3211,7 @@ function railState(bad,none){
 }
 function secStatus(){
   const R=state.race,r=state.doc.race,set=(k,t,bad)=>{const el=$('ss-'+k);if(!el) return;if(el.textContent!==t) el.textContent=t;el.classList.toggle('bad',!!bad);};
-  if(!R||!r){railState(1,true);$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('panelBtn').classList.add('todo');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
+  if(!R||!r){railState(1,true);$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('panelBtn').classList.add('todo');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');$('acGate').textContent='Make a race track first (Track setup)';$('acGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
   set('race',r.start?r.cars+' cars':'No start line',!r.start);
   set('kerbs',r.kerbs.on?R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'):'Hidden');
   const nb=r.barriers.on&&r.barriers.list?r.barriers.list.length:0;
@@ -3182,7 +3219,7 @@ function secStatus(){
   const bad=readyItems(true).filter(x=>x.st==='no').length;
   set('ready',bad?bad+' thing'+(bad===1?'':'s')+' to fix':'Ready to race',bad);
   railState(bad);
-  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('rdPack').classList.toggle('solid',!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
+  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('rdPack').classList.toggle('solid',!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);$('acGate').textContent=pg.textContent;$('acGate').classList.toggle('bad',!!bad);
   if(!bad) state.dlGate=false;
 }
 $('secs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b) setSection(b.dataset.sec);});
@@ -3321,12 +3358,137 @@ const TOOL_CARDS={
   });
   document.addEventListener('pointerleave',()=>tb.classList.remove('near'));
 })();
+
+/* ---------------- accounts and the Assetto Corsa download ----------------
+   Fill these in once the Supabase project and the Render server exist (see server/README.md).
+   Until then the Assetto Corsa download says it isn't switched on yet. */
+const FT_CONFIG={supabaseUrl:'',supabaseAnonKey:'',server:''};
+const FT=(()=>{let o={...FT_CONFIG};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
+const ftReady=()=>!!(FT.supabaseUrl&&FT.supabaseAnonKey&&FT.server);
+let sb=null,sbLoading=null,ftUser=null,ftStatus=null;
+function loadSupabase(){
+  if(sb) return Promise.resolve(sb);
+  if(!ftReady()) return Promise.resolve(null);
+  if(!sbLoading) sbLoading=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+    sc.onload=()=>{try{sb=window.supabase.createClient(FT.supabaseUrl,FT.supabaseAnonKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
+      sb.auth.onAuthStateChange((ev,session)=>{ftUser=session&&session.user||null;ftStatus=null;renderAcct();if(ftUser) refreshStatus();if(ev==='SIGNED_IN'&&state.pendingAC){state.pendingAC=false;closeAuth();downloadAC();}});
+      res(sb);}catch(e){rej(e);}};
+    sc.onerror=()=>rej(new Error('Couldn’t load sign-in. Check your connection.'));document.head.appendChild(sc);});
+  return sbLoading;
+}
+async function ftToken(){if(!sb) return null;const {data}=await sb.auth.getSession();return data.session?data.session.access_token:null;}
+async function refreshStatus(){
+  const t=await ftToken();if(!t) return;
+  try{const r=await fetch(FT.server.replace(/\/$/,'')+'/status',{headers:{Authorization:'Bearer '+t}});if(r.ok){ftStatus=await r.json();renderAcct();}}catch(_){}
+}
+function allowanceText(s){
+  if(!s) return '';
+  const parts=[];if(s.free_left) parts.push(s.free_left+' free track'+(s.free_left===1?'':'s')+' left');
+  if(s.credits) parts.push(s.credits+' track'+(s.credits===1?'':'s')+' paid for');
+  if(!parts.length) parts.push('No new tracks left');
+  return parts.join(' · ')+(s.unlocked?' · '+s.unlocked+' unlocked (re-download free)':'');
+}
+function renderAcct(){
+  const el=$('acct');if(!ftReady()){el.hidden=true;return;}
+  el.hidden=false;
+  el.innerHTML=ftUser?`<div class="who"><b>${esc(ftUser.email||'Signed in')}</b><button class="linkb" id="ftOut">Sign out</button></div><small>${esc(allowanceText(ftStatus))}</small>`
+    :`<div class="who"><span>Sign in to download for Assetto Corsa</span><button class="linkb" id="ftIn">Sign in</button></div>`;
+  const i=$('ftIn'),o=$('ftOut');if(i) i.onclick=()=>{closeMenus();openAuth();};if(o) o.onclick=async()=>{await sb.auth.signOut();closeMenus();toast('Signed out.');};
+}
+function closeAuth(){$('authDlg').hidden=true;}
+function authBody(html){$('authBody').innerHTML=html;}
+function openAuth(why){
+  closeMenus();$('authDlg').hidden=false;$('authTitle').textContent='Sign in';
+  authBody(`${why?`<p>${esc(why)}</p>`:''}<p class="muted">We’ll email you a sign-in link. No password. Your first track is free.</p>
+    <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" aria-label="Email address">
+    <button class="btn solid" id="authSend">Email me a sign-in link</button><span class="err" id="authErr"></span>`);
+  const go=async()=>{const em=$('authEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('authErr').textContent='Enter your email address.';return;}
+    $('authSend').disabled=true;$('authSend').textContent='Sending…';
+    try{await loadSupabase();const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0]}});if(error) throw error;
+      authBody(`<p><b>Check your email.</b></p><p>We sent a sign-in link to <b>${esc(em)}</b>. Open it on this device and you’ll come straight back here, signed in.</p><p class="muted">Keep this tab open: your track is saved in this browser.</p>`);}
+    catch(e){$('authSend').disabled=false;$('authSend').textContent='Email me a sign-in link';$('authErr').textContent=(e&&e.message)||'Couldn’t send the link. Try again.';}};
+  $('authSend').onclick=go;$('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter') go();});
+  setTimeout(()=>$('authEmail').focus(),0);
+}
+$('authClose').addEventListener('click',closeAuth);
+$('authDlg').addEventListener('click',e=>{if(e.target===$('authDlg')) closeAuth();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('authDlg').hidden){e.stopPropagation();closeAuth();}},true);
+
+async function downloadAC(){
+  if(!ftReady()){toast('The Assetto Corsa download isn’t switched on yet. Download the Track Pack for now.');return;}
+  try{await loadSupabase();}catch(e){toast(e.message);return;}
+  const t=await ftToken();
+  if(!t){state.pendingAC=true;openAuth('Sign in to download your track for Assetto Corsa.');return;}
+  let out;try{out=await buildTrackPack();}catch(err){toast('The Track Pack couldn’t be built. '+((err&&err.message)||''));return;}
+  if(!out) return;
+  $('authDlg').hidden=false;$('authTitle').textContent='Building your track';
+  authBody(`<p>Building <b>${esc(state.doc.name)}</b> for Assetto Corsa. This takes about half a minute.</p><div class="prog"><i></i></div>`);
+  try{
+    const fd=new FormData();fd.append('pack',new Blob([out.bytes],{type:'application/zip'}),out.name);
+    const r=await fetch(FT.server.replace(/\/$/,'')+'/build',{method:'POST',headers:{Authorization:'Bearer '+t},body:fd});
+    if(r.ok){
+      const st=JSON.parse(r.headers.get('X-FastTrack-Status')||'{}'),cd=r.headers.get('Content-Disposition')||'',m=cd.match(/filename="([^"]+)"/);
+      const bytes=new Uint8Array(await r.arrayBuffer());closeAuth();
+      await offer(m?m[1]:'track.zip',bytes,'Assetto Corsa track');
+      toast(st.via==='free'?'Your free track is unlocked. Re-downloading it is always free.':st.via==='credit'?'Track unlocked. Re-downloading it is always free.':'Downloaded. Unzip it and drag the folder into assettocorsa/content/tracks.');
+      refreshStatus();return;
+    }
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401){await sb.auth.signOut();state.pendingAC=true;openAuth('Your sign-in expired. Sign in again to download.');return;}
+    if(r.status===402){
+      authBody(`<p><b>You’ve used your free track.</b></p><p>${j.payments_enabled?'Buy more tracks to download this one. Tracks you’ve already unlocked re-download free.':'Buying more tracks opens soon. Tracks you’ve already unlocked still re-download free, and you can keep designing and download the Track Pack in the meantime.'}</p>`);
+      $('authTitle').textContent='No tracks left';return;
+    }
+    authBody(`<p><b>That didn’t work.</b></p><p>${esc(j.message||'The server couldn’t build this track. Nothing was charged. Try again in a minute.')}</p>`);$('authTitle').textContent='Something went wrong';
+  }catch(_){
+    authBody(`<p><b>Couldn’t reach the build server.</b></p><p>Check your connection and try again. Nothing was charged.</p>`);$('authTitle').textContent='Something went wrong';
+  }
+}
+if(ftReady()) loadSupabase().catch(()=>{});
+if(!ftReady()){
+  $('rdPack').textContent='Download Track Pack';$('rdTp').hidden=true;
+  const mi=$('dlMenu').querySelector('[data-dl="ac"]');mi.querySelector('span').textContent='Coming soon: a folder you drag straight into the game';mi.querySelector('#acGate').hidden=true;mi.disabled=true;
+}
+
+/* ---------------- quick guide (first visit, and File > Show the quick guide) ---------------- */
+const GUIDE=[
+  {sel:'.tb[data-tool="pen"]',t:'Draw your track',b:'Pick the Pen (P). Click to place corners, click and drag for curves, and click the first point to close the loop.'},
+  {sel:'#secs [data-sec="race"]',panel:true,t:'Make it a race track',b:'Click your loop, then choose Make race track here in Race setup. Place the start line, grid and pit lane.'},
+  {sel:'#panelBtn',t:'Work through Track setup',b:'This button stays red while something still needs sorting. Go through Race setup, Kerbs and Surroundings until it turns green.'},
+  {sel:'#secs [data-sec="ready"]',panel:true,t:'Check Race-ready',b:'Race-ready lists anything left to fix, with a Fix button for each one.'},
+  {sel:'#dlBtn',t:'Download and drive',b:'When Track setup is green, choose Download → Assetto Corsa track. Unzip it and drag the folder into assettocorsa/content/tracks.'}
+];
+let gi=-1;
+function guideShow(i){
+  gi=i;const g=GUIDE[i],G=$('guide');G.hidden=false;closeMenus();
+  if(g.panel) togglePanel(true);
+  const el=document.querySelector(g.sel);if(!el){guideEnd();return;}
+  const r=el.getBoundingClientRect(),pad=6,h=$('ghole');
+  h.style.left=(r.left-pad)+'px';h.style.top=(r.top-pad)+'px';h.style.width=(r.width+pad*2)+'px';h.style.height=(r.height+pad*2)+'px';
+  const c=$('gcard');
+  c.innerHTML=`<span class="gstep">Step ${i+1} of ${GUIDE.length}</span><h2 id="gTitle">${g.t}</h2><p>${g.b}</p>
+    <div class="gbtns"><button class="linkb" id="gSkip">${i===GUIDE.length-1?'Close':'Skip the guide'}</button><span class="gdots">${GUIDE.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</span>
+    ${i?'<button class="btn" id="gBack">Back</button>':''}<button class="btn solid" id="gNext">${i===GUIDE.length-1?'Start building':'Next'}</button></div>`;
+  const W=320,H=c.offsetHeight||190;let x,y;
+  if(r.left>innerWidth-360){x=r.left-W-26;y=Math.min(innerHeight-H-12,Math.max(12,r.top));}       // right-hand things: card to the left
+  else{x=Math.min(innerWidth-W-12,Math.max(12,r.left+r.width/2-W/2));y=r.bottom+14;}
+  if(r.left>innerWidth-360&&x<12){x=innerWidth-W-12;y=r.bottom+14;}
+  c.style.left=x+'px';c.style.top=Math.min(y,innerHeight-H-12)+'px';
+  $('gNext').onclick=()=>i===GUIDE.length-1?guideEnd():guideShow(i+1);
+  if($('gBack')) $('gBack').onclick=()=>guideShow(i-1);
+  $('gSkip').onclick=guideEnd;$('gNext').focus();
+}
+function guideEnd(){$('guide').hidden=true;gi=-1;try{localStorage.setItem('ft.guide','done');}catch(_){}}
+$('guideOpen').addEventListener('click',()=>guideShow(0));
+document.addEventListener('keydown',e=>{if(gi<0) return;if(e.key==='Escape'){e.stopPropagation();guideEnd();}else if(e.key==='ArrowRight'&&gi<GUIDE.length-1) guideShow(gi+1);else if(e.key==='ArrowLeft'&&gi>0) guideShow(gi-1);},true);
+window.addEventListener('resize',()=>{if(gi>=0) guideShow(gi);});
 /* menus: Tracks and Download */
 function openMenu(id,btn){
   const m=$(id),open=m.hidden;closeMenus();if(!open) return;
   m.hidden=false;btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w))+'px';
-  if(id==='lib'){armed=null;renderLib();}
+  if(id==='lib'){armed=null;renderLib();renderAcct();}
 }
 function closeMenus(){
   for(const [id,b] of [['lib','libBtn'],['dlMenu','dlBtn']]){const m=$(id);if(m&&!m.hidden){m.hidden=true;$(b).setAttribute('aria-expanded','false');}}
@@ -3336,8 +3498,8 @@ function closeLib(){closeMenus();}
 $('libBtn').addEventListener('click',e=>{e.stopPropagation();openMenu('lib',$('libBtn'));});
 $('dlBtn').addEventListener('click',e=>{e.stopPropagation();openMenu('dlMenu',$('dlBtn'));});
 $('dlMenu').addEventListener('click',e=>{const b=e.target.closest('[data-dl]');if(!b) return;closeMenus();
-  if(b.dataset.dl==='pack'&&!state.dlAnyway&&readyItems(true).some(x=>x.st==='no')){state.dlGate=true;togglePanel(true);setSection('ready');ctxKey='';render();return;}
-  state.dlAnyway=false;({json:downloadJSON,svg:downloadSVG,pack:downloadPack})[b.dataset.dl]();});
+  if((b.dataset.dl==='pack'||b.dataset.dl==='ac')&&!state.dlAnyway&&readyItems(true).some(x=>x.st==='no')){state.dlGate=b.dataset.dl;togglePanel(true);setSection('ready');ctxKey='';render();return;}
+  state.dlAnyway=false;({json:downloadJSON,svg:downloadSVG,pack:downloadPack,ac:downloadAC})[b.dataset.dl]();});
 /* panel */
 function togglePanel(show){
   const on=show!=null?show:document.body.classList.contains('nopanel');
@@ -3348,7 +3510,8 @@ function togglePanel(show){
 }
 $('panelBtn').addEventListener('click',()=>togglePanel());
 $('panelClose').addEventListener('click',()=>togglePanel(false));
-$('rdPack').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="pack"]').click());
+$('rdPack').addEventListener('click',()=>$('dlMenu').querySelector(ftReady()?'[data-dl="ac"]':'[data-dl="pack"]').click());
+$('rdTp').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="pack"]').click());
 $('rdJson').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="json"]').click());
 $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;if(b.dataset.rail==='settings'){openSettings();return;}togglePanel(true);setSection(b.dataset.rail);});
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
@@ -3620,7 +3783,7 @@ async function buildTrackPack(){
   const drs=R.drs.map(z=>({detection:r2(z.dDet),activation:r2(z.dAct),end:r2(z.dEnd)}));
   const shapes=doc.paths.filter(p=>p.role&&p.nodes.length>=2).map(p=>({role:p.role,kind:p.kind||'',closed:p.closed,pts:pathPoly(p).map(P)}));
   const wr=widthRange(R),ref=state.ref&&state.ref.data;
-  const spec={format:'circuit-track-pack',version:1,name:doc.name,generator:'Circuit Track Editor',
+  const spec={format:'circuit-track-pack',version:1,key:doc.key,name:doc.name,generator:'Circuit Track Editor',
     frame:{units:'metres',x:'east',y:'south (map down)',z:'up (height above sea level when terrain is loaded)',origin:ref&&ref.origin||null},
     length:r2(L),direction:R.clockwise?'clockwise':'anticlockwise',width:{min:r2(wr[0]),max:r2(wr[1])},
     centrelineColumns:['distance','x','y','z','leftHalfWidth','rightHalfWidth','headingX','headingY'],centreline:centre,
@@ -3679,7 +3842,7 @@ function downloadSVG(){
 function downloadJSON(){
   const d=state.doc;
   const ref=state.ref&&state.ref.docId===d.id?state.ref.data:null;
-  const out={format:'circuit-track',version:ref?3:2,name:d.name,width:d.width,race:d.race,paths:d.paths};
+  const out={format:'circuit-track',version:ref?3:2,key:d.key,name:d.name,width:d.width,race:d.race,paths:d.paths};
   if(ref) out.reference=ref;
   offer(slug(d.name)+'.json',ref?JSON.stringify(out):JSON.stringify(out,null,1),'track file');
 }
@@ -3716,7 +3879,7 @@ function cleanPath(p){
 const SURF_KINDS={grass:'Grass',gravel:'Gravel',tarmac:'Tarmac run-off',sand:'Sand'};
 const WALL_KINDS={concrete:'Concrete wall',armco:'Armco',tyres:'Tyre wall',fence:'Catch fence'};
 function docFrom(o,id){
-  const d={id:id||uid(),name:String(o.name||'Untitled circuit').slice(0,120),width:+o.width||12,updatedAt:o.updatedAt||0,race:cleanRace(o.race),paths:(Array.isArray(o.paths)?o.paths:[]).map(cleanPath).filter(Boolean)};
+  const d={id:id||uid(),key:typeof o.key==='string'&&/^[A-Za-z0-9_-]{6,40}$/.test(o.key)?o.key:'k'+uid().slice(1),name:String(o.name||'Untitled circuit').slice(0,120),width:+o.width||12,updatedAt:o.updatedAt||0,race:cleanRace(o.race),paths:(Array.isArray(o.paths)?o.paths:[]).map(cleanPath).filter(Boolean)};
   if(o.hasRef||o.reference) d.hasRef=true;
   return d;
 }
@@ -3980,7 +4143,7 @@ function localLib(){try{return JSON.parse(localStorage.getItem('circuit.library'
 function writeLocalLib(o){try{localStorage.setItem('circuit.library',JSON.stringify(o));}catch(_){}}
 function docBody(){
   const d=state.doc,p=focusPath(),b=p&&bake(p);
-  const o={name:d.name,width:d.width,race:JSON.parse(JSON.stringify(d.race||defaultRace())),paths:JSON.parse(JSON.stringify(d.paths)),updatedAt:Date.now(),lapLength:b?Math.round(b.total):0};
+  const o={key:d.key,name:d.name,width:d.width,race:JSON.parse(JSON.stringify(d.race||defaultRace())),paths:JSON.parse(JSON.stringify(d.paths)),updatedAt:Date.now(),lapLength:b?Math.round(b.total):0};
   if(d.hasRef) o.hasRef=true;
   return o;
 }
@@ -4086,6 +4249,7 @@ function initLocalLib(){
   try{const v=localStorage.getItem('circuit.labels');state.lblMode=v==='1'||v==='always'?'always':v==='never'?'never':'near';}catch(_){}
   setLblMode(state.lblMode,true);
   renderTools(); renderSecs(); setTool('pen');
+  try{if(!localStorage.getItem('ft.guide')&&!Object.keys(localLib()).length) setTimeout(()=>{if(gi<0&&$('setDlg').hidden) guideShow(0);},700);}catch(_){}
   if(doc.paths.length===1) state.sel={path:doc.paths[0].id,nodes:new Set(),piece:null};
   requestAnimationFrame(()=>{fit();});
   initLocalLib();
