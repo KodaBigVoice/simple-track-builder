@@ -325,6 +325,9 @@ body.nopanel .panel{display:none}
 .sethead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sethead h3{margin:0}
 .ctx{display:flex;flex-direction:column;gap:10px}
+.dlbar{position:sticky;bottom:0;z-index:3;background:var(--panel);margin:auto -24px -20px;padding:14px 24px 16px;display:flex;gap:8px;border-top:1px solid var(--line);box-shadow:0 -8px 16px -10px rgba(0,0,0,.18)}
+.dlbar .btn{flex:1;white-space:nowrap;padding:0 10px}
+#rdPack{flex:1.7}
 .ctx h3,.sect h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .ctx p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
 .ctx ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);line-height:1.4}
@@ -505,6 +508,7 @@ body.nopanel .panel{display:none}
 
 
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <div class="dlbar" data-in="ready"><button class="btn" id="rdPack">Download Track Pack</button><button class="btn" id="rdJson">Project file</button></div>
   </aside>
 </div>
 <div class="menu lib" id="lib" hidden>
@@ -2019,8 +2023,7 @@ function readyHTML(){
   const items=readyItems(),bad=items.filter(x=>x.st==='no').length;
   const gate=state.dlGate&&bad?`<div class="gatebox"><b>Sort ${bad===1?'this':'these'} before downloading</b><p>The Track Pack builds the game track from this. Anything marked ! may not drive properly in Assetto Corsa.</p><button class="linkb" data-act="dlAnyway">Download anyway</button></div>`:'';
   return `${gate}<h3>Race-ready</h3><p class="lead">${bad?bad+' thing'+(bad===1?'':'s')+' to sort before it\u2019s ready to race.':'Ready to race. Download the Track Pack to make the game files.'}</p>
-    <ul class="rdy">${items.map(x=>`<li><span class="st ${x.st}" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span class="rt">${esc(x.txt)}<small>${esc(x.sub)}</small></span>${x.fix&&x.st!=='ok'?`<button class="btn" data-act="go:${x.fix}">${x.lab}</button>`:''}</li>`).join('')}</ul>
-    <div class="row"><button class="btn${bad?'':' solid'}" data-act="dl:pack">Download Track Pack</button><button class="btn" data-act="dl:json">Project file</button></div>`;
+    <ul class="rdy">${items.map(x=>`<li><span class="st ${x.st}" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span class="rt">${esc(x.txt)}<small>${esc(x.sub)}</small></span>${x.fix&&x.st!=='ok'?`<button class="btn" data-act="go:${x.fix}">${x.lab}</button>`:''}</li>`).join('')}</ul>`;
 }
 function fillCtxHTML(){
   const K=[['grass','Grass'],['gravel','Gravel'],['tarmac','Tarmac'],['sand','Sand']];
@@ -3179,7 +3182,7 @@ function secStatus(){
   const bad=readyItems(true).filter(x=>x.st==='no').length;
   set('ready',bad?bad+' thing'+(bad===1?'':'s')+' to fix':'Ready to race',bad);
   railState(bad);
-  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
+  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('rdPack').classList.toggle('solid',!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
   if(!bad) state.dlGate=false;
 }
 $('secs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b) setSection(b.dataset.sec);});
@@ -3345,6 +3348,8 @@ function togglePanel(show){
 }
 $('panelBtn').addEventListener('click',()=>togglePanel());
 $('panelClose').addEventListener('click',()=>togglePanel(false));
+$('rdPack').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="pack"]').click());
+$('rdJson').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="json"]').click());
 $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;if(b.dataset.rail==='settings'){openSettings();return;}togglePanel(true);setSection(b.dataset.rail);});
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
 try{if(localStorage.getItem('circuit.panel')==='0') togglePanel(false);}catch(_){}
