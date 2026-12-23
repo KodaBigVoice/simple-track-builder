@@ -61,12 +61,41 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .tools{display:flex;gap:2px}
 .tgrp{position:relative;display:flex}
 .tb .lbl{display:none}
-@media (min-width:1640px){ .tb .lbl{display:inline} }
+.toolbar{transition:height .14s ease,margin-bottom .14s ease;position:relative;z-index:25}
+.toolbar.near{height:78px;margin-bottom:-18px;box-shadow:0 6px 14px rgba(0,0,0,.06)}
+body.lblon .toolbar{height:78px;margin-bottom:0;box-shadow:none}
+.tgrp .tb{position:relative;transition:height .14s ease}
+.toolbar.near .tgrp .tb,body.lblon .tgrp .tb{height:64px;padding-bottom:18px}
+.toolbar.near .tmore,body.lblon .tmore{height:64px;padding-bottom:18px}
+.toolbar.near .tgrp .lbl,body.lblon .tgrp .lbl{display:block;position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:500;color:var(--muted);pointer-events:none}
+.tgrp .tb[aria-pressed="true"] .lbl{color:var(--ink);font-weight:600}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.35;padding:6px 9px;max-width:260px;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;transition:opacity .1s}
+.tip.on{opacity:1}
+.tip.card{background:var(--panel);color:var(--ink);border:1px solid var(--ink);padding:0;width:248px;max-width:none}
+.tip.card .cv{display:block;background:var(--canvas);border-bottom:1px solid var(--line)}
+.tip.card .cv svg{display:block;width:100%;height:auto}
+.tip.card .cb{padding:10px 12px 12px}
+.tip.card .ch{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:4px}
+.tip.card .ch kbd{font-family:var(--f-mono);font-size:11px;font-weight:500;border:1px solid var(--line);padding:1px 5px;color:var(--muted)}
+.tip.card p{margin:0;font-size:12px;color:var(--muted)}
+.tip.card .il-road{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.tip.card .il-thin{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tip.card .il-acc{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tip.card .il-dash{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+.tip.card .il-pt{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.tip.card .il-ptf{fill:var(--ink)}
+.tip.card .il-pta{fill:var(--accent)}
+.tip.card .il-txt{font:600 9px var(--f-mono);fill:var(--muted)}
+.tip.card .il-grass{fill:var(--grass)}.tip.card .il-gravel{fill:var(--gravel)}.tip.card .il-tarmac{fill:var(--runoff)}
 @media (max-width:1440px){ .tb .key{display:none} .tb{padding:0 10px} }
 @media (max-width:1300px){ #zoomOut,#zoomIn,.zoom{display:none} }
 @media (max-width:560px){ .tb.export span{display:none} }
-.tri{position:absolute;right:4px;bottom:7px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid var(--muted);pointer-events:none}
-.tmore{position:absolute;right:0;bottom:0;width:18px;height:20px;border:0;background:transparent;padding:0}
+.tri{display:none}
+.tmore{width:18px;height:44px;border:0;border-left:1px solid transparent;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;margin-left:-4px}
+.tmore svg{transition:transform .15s}
+.tgrp:hover .tmore{border-left-color:var(--line);color:var(--ink)}
+.tmore:hover{background:var(--hover);color:var(--ink)}
+.tmore[aria-expanded="true"] svg{transform:rotate(180deg)}
 .menub{border:1px solid var(--line);height:40px;margin-left:8px;gap:6px}
 .tb.export{gap:8px}
 .menu,.fly{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--ink);box-shadow:0 12px 32px rgba(0,0,0,.18);display:flex;flex-direction:column}
@@ -81,12 +110,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .fly button:hover{background:var(--hover)}
 .fly button[aria-checked="true"]{font-weight:600}
 .fly .key{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
-.secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line)}
-.secs button{height:34px;border:0;background:transparent;font-size:13px;font-weight:500;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.secs button:nth-child(3n){border-right:0}
-.secs button:nth-child(n+4){border-bottom:0}
-.secs button:hover{background:var(--hover)}
-.secs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.secs button{--sbg:var(--panel);display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;row-gap:1px;align-items:center;align-content:center;text-align:left;min-height:54px;padding:8px 7px 8px 9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.secs .si{grid-row:1 / span 2;align-self:center}
+.secs .sn{font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.secs .ss{font-size:11px;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secs .ss.bad{color:var(--accent);font-weight:600}
+.secs button:hover{border-color:var(--ink)}
+.secs button[aria-selected="true"]{--sbg:var(--ink);background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.secs button[aria-selected="true"] .ss{color:color-mix(in srgb,var(--bg) 75%,transparent)}
+.secs button[aria-selected="true"] .ss.bad{color:#ff8a80}
 .secoff{display:none!important}
 body.nopanel .panel{display:none}
 .divider{fill:none;stroke:var(--muted);stroke-width:1.2px;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
@@ -213,9 +246,28 @@ body.nopanel .panel{display:none}
 .name{border:0;border-bottom:1px solid transparent;background:transparent;padding:2px 0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--ink);width:100%}
 .name:hover{border-bottom-color:var(--line)}
 .name:focus{outline:none;border-bottom-color:var(--accent);color:var(--ink)}
-.lap{font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.lap small{font-size:22px;font-weight:600;letter-spacing:0}
+.sumline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;border:0;background:transparent;padding:2px 0;text-align:left;color:var(--ink);cursor:pointer}
+.sumline:hover .sub{color:var(--ink);text-decoration:underline}
+.lap{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.lap small{font-size:13px;font-weight:600}
 .sub{font-size:13px;color:var(--muted)}
+.trackrow{display:flex;flex-direction:column;gap:8px}
+.grp{border-top:1px solid var(--line);margin-top:6px}
+.grph{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0;border:0;background:transparent;font-weight:700;font-size:14px;color:var(--ink);text-align:left}
+.grph .gmeta{font-weight:400;font-size:12px;color:var(--muted);margin-left:auto;margin-right:8px}
+.grph::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0}
+.grph[aria-expanded="false"]::after{transform:rotate(-45deg);margin:0 6px 0 0}
+.grpb{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.lead{font-size:14px;line-height:1.45;margin:4px 0 8px}
+.rdy{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column}
+.rdy li{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line)}
+.rdy .st{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.rdy .ok{background:#1f7a3a}.rdy .no{background:var(--accent)}.rdy .opt{background:var(--muted)}
+.rdy .rt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px}
+.rdy .rt small{font-size:12px;color:var(--muted)}
+.rdy .btn{min-height:32px;padding:0 10px;font-size:13px}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sethead h3{margin:0}
 .ctx{display:flex;flex-direction:column;gap:10px}
 .ctx h3,.sect h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .ctx p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
@@ -266,7 +318,7 @@ body.nopanel .panel{display:none}
 .tgl{border:1px solid var(--line);background:transparent;height:24px;min-width:24px;padding:0 5px;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
 .tgl[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg.wide{display:flex}
-.seg.wide button{flex:1}
+.seg.wide button{flex:1;padding:0 4px}
 .pick{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line)}
 .kbpre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .kbpre button{min-height:32px;border:1px solid var(--line);background:transparent;font-size:12px;padding:4px 6px;line-height:1.2}
@@ -350,6 +402,7 @@ body.nopanel .panel{display:none}
       <button class="tb icon bordered" id="themeBtn" aria-label="Switch to dark mode" title="Switch to dark mode"></button>
       <button class="tb menub" id="libBtn" data-menu="lib" aria-expanded="false" aria-haspopup="true">Tracks<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
       <button class="tb export" id="dlBtn" data-menu="dlMenu" aria-expanded="false" aria-haspopup="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg><span>Download</span></button>
+      <button class="tb icon" id="setBtn" aria-label="Settings and track info" data-tip="Settings and track info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
       <button class="tb icon" id="panelBtn" aria-expanded="true" aria-controls="panel" aria-label="Hide panel" title="Hide panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
     </nav>
     <div class="stage-wrap" id="stageWrap">
@@ -369,56 +422,56 @@ body.nopanel .panel{display:none}
   <aside class="panel" id="panel" aria-label="Circuit">
     <div class="summary">
       <input class="name" id="trackName" value="Untitled circuit" aria-label="Track name" spellcheck="false">
-      <div class="lap" id="lap">0.000<small> km</small></div>
-      <div class="sub" id="lapSub"></div>
+      <button class="sumline" id="sumLine" data-tip="Track info and settings"><span class="lap" id="lap">0.000<small> km</small></span><span class="sub" id="lapSub"></span></button>
     </div>
 
     <div class="secs" role="tablist" aria-label="Panel sections" id="secs">
-      <button role="tab" data-sec="track">Track</button><button role="tab" data-sec="race">Race</button><button role="tab" data-sec="kerbs">Kerbs</button><button role="tab" data-sec="drs">DRS</button><button role="tab" data-sec="runoff">Barriers</button><button role="tab" data-sec="view">View</button>
+      <button role="tab" data-sec="race"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3h12v8H4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 3h3v2.7H4zM10 3h3v2.7h-3zM7 5.7h3v2.6H7zM13 5.7h3v2.6h-3zM4 8.3h3V11H4zM10 8.3h3V11h-3z" fill="currentColor"/></svg><span class="sn">Race setup</span><span class="ss" id="ss-race"></span></button><button role="tab" data-sec="kerbs"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="var(--sbg,#fff)" stroke-width="3.2" stroke-dasharray="2.6 2.6"/></svg><span class="sn">Kerbs</span><span class="ss" id="ss-kerbs"></span></button><button role="tab" data-sec="runoff"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 17V12M6 12L2.5 12 6 3l3.5 9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 17h7M11 13.5h7M12.5 17v-3.5M16.5 17v-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sn">Surroundings</span><span class="ss" id="ss-runoff"></span></button><button role="tab" data-sec="ready"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 10.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sn">Race-ready</span><span class="ss" id="ss-ready"></span></button>
+    </div>
+
+    <div class="sect trackrow" data-in="race track">
+      <div class="field"><label for="widthIn">Track width</label><span class="in"><input class="num" id="widthIn" type="number" min="2" max="60" step="0.5" value="12"> m</span></div>
+      <label class="check"><input type="checkbox" id="lockIn"> Lock the track and pit lane</label>
     </div>
 
     <div class="ctx" id="ctx"></div>
 
-    <div class="sect" data-in="track">
-      <label class="check"><input type="checkbox" id="lockIn"> Lock the race track and pit lane</label>
-      <div class="field"><label for="widthIn">Track width</label><span class="in"><input class="num" id="widthIn" type="number" min="2" max="60" step="0.5" value="12"> m</span></div>
-    </div>
-
-    <div class="sect" id="viewSect" data-in="view">
-      <h3>On the track</h3>
+    <div class="sect" id="viewSect" data-in="settings">
+      <h3>Show</h3>
       <label class="check"><input type="checkbox" id="vNum"> Turn numbers</label>
       <label class="check"><input type="checkbox" id="vNames"> Turn names</label>
       <label class="check"><input type="checkbox" id="vArrow"> Direction arrow</label>
       <label class="check"><input type="checkbox" id="vSnap"> Snap to grid</label>
-      <p class="refnote">Name turns in the <b>Race</b> section.</p>
-      <h3>Ground</h3>
-      <label class="check"><input type="checkbox" id="vGround"> Grass everywhere</label>
-      <p class="refnote">Everything you haven't filled is grass, in the editor and the Track Pack. Paint tarmac, gravel or sand on top with Fill (F), one barrier's run-off at a time.</p>
+      <label class="check"><input type="checkbox" id="vLabels"> Always show tool names</label>
     </div>
 
-    <div class="sect" id="refSect" data-in="view" hidden>
+    <div class="sect" id="refSect" data-in="settings" hidden>
             <div class="sect" id="refList"></div>
       <p class="refnote" id="refNote"></p>
     </div>
 
-    <div class="sect" id="elevSect" data-in="track" hidden>
+    <div class="sect" id="elevSect" data-in="settings" hidden>
       <div class="refrow"><b>Elevation</b><span class="src" id="elevRange"></span></div>
       <svg id="elevSvg" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Elevation profile around the lap"></svg>
       <div class="kv"><span>Climb per lap</span><span id="elevClimb"></span></div>
       <div class="kv"><span>Steepest up · down</span><span id="elevGrad"></span></div>
     </div>
 
-    <div class="sect" id="chkSect" data-in="track" hidden>
-      <div class="refrow"><b>Checks</b><span class="src" id="chkCount"></span></div>
+    <div class="sect" id="chkSect" data-in="ready" hidden>
+      <div class="refrow"><b>Things to look at</b><span class="src" id="chkCount"></span></div>
+      <div id="chkList"></div>
+    </div>
+
+    <div class="sect" data-in="settings">
+      <div class="refrow"><b>Check limits</b></div>
       <div class="chkset">
         <label>Min radius<span class="in"><input class="num" id="ckR" type="number" min="0" max="500" step="1" data-ck="minR"> m</span></label>
         <label>Min width<span class="in"><input class="num" id="ckW" type="number" min="0" max="60" step="0.5" data-ck="minW"> m</span></label>
         <label>Max gradient<span class="in"><input class="num" id="ckG" type="number" min="0" max="50" step="0.5" data-ck="maxGrad"> %</span></label>
       </div>
-      <div id="chkList"></div>
     </div>
 
-    <div class="segs" data-in="track race">
+    <div class="segs" data-in="settings">
       <div class="segs-head"><div class="tabs" role="group" aria-label="List"><button data-tab="segs" aria-pressed="true">Segments</button><button data-tab="turns" aria-pressed="false">Turns</button></div><span id="segsRight">Length</span></div>
       <div class="seglist" id="segList"></div>
     </div>
@@ -641,7 +694,7 @@ function samplePiece(pc){
 function defaultRace(){return {loop:null,reversed:false,start:null,sectors:null,arrows:true,numbers:true,names_on:true,turnMin:15,names:{},cars:20,
   grid:{pole:'auto',first:8,gap:8},pit:{path:null,width:10,boxLen:14,depth:9,centre:null,flipSide:false},
   kerbs:{on:true,maxR:250,width:1.5,off:{},place:'beyond',list:null},drs:[],widths:[],checks:{minR:10,minW:6,maxGrad:8},
-  runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false,ground:'none'};}
+  runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false,ground:'auto'};}
 function cleanRace(r){
   const d=defaultRace(); if(!r||typeof r!=='object') return d;
   const pt=a=>Array.isArray(a)&&a.length===2&&isFinite(a[0])&&isFinite(a[1])?[+a[0],+a[1]]:null;
@@ -661,7 +714,7 @@ function cleanRace(r){
     if(Array.isArray(k.bands)){const bs=k.bands.slice(0,6).map(cb).filter(Boolean);if(bs.length) o.bands=bs;}return o;}).filter(Boolean);
   if(Array.isArray(r.drs)) d.drs=r.drs.slice(0,4).map(z=>z&&{d:pt(z.d),a:pt(z.a),e:pt(z.e)}).filter(z=>z&&z.d&&z.a&&z.e);
   const wl=r.lines||{};d.lines.on=wl.on!==false;if(isFinite(wl.width)) d.lines.width=clamp(+wl.width,0.05,0.6);
-  d.locked=r.locked===true; d.ground=r.ground==='grass'?'grass':'none';
+  d.locked=r.locked===true; d.ground=['grass','gravel','tarmac','sand'].includes(r.ground)?r.ground:'auto';
   const bz=r.barriers||{};d.barriers.on=bz.on!==false;
   const BT=['concrete','armco','tyres'],BS=['grass','tarmac','gravel'];
   if(BT.includes(bz.type)) d.barriers.type=bz.type; if(BS.includes(bz.surface)) d.barriers.surface=bz.surface;
@@ -1137,7 +1190,7 @@ const state={
   sel:{path:null,nodes:new Set(),piece:null},
   penPath:null, ruler:null, drag:null, hover:null, cursorS:null,
   space:false, mod:false, alt:false, shift:false, snap:false, dirty:false,
-  bakes:new Map(), race:null, listTab:'segs', raceTab:'layout', section:'track', ksel:null, karm:false, bsel:null, bkey:null, barm:false, fillKind:'grass',
+  bakes:new Map(), race:null, listTab:'segs', raceTab:'layout', section:'track', grp:{}, prevSec:'race', labelsAlways:false, ksel:null, karm:false, bsel:null, bkey:null, barm:false, fillKind:'grass',
   roundR:50, lineLen:100, wsel:null, flash:null,
   arc:{len:200,r:120,ang:90,dir:'right',heading:0,ghost:'arc'}
 };
@@ -1504,8 +1557,8 @@ function raceHandleAt(sp){
   const R=state.race,r=state.doc.race; if(!R) return null;
   if(r.start&&V.dist(sp,toS(lineAt(R.line,R.s0).pt))<=10) return 'start';
   if(R.sectors) for(let i=0;i<R.sectors.length;i++) if(V.dist(sp,toS(lineAt(R.line,R.sectors[i]).pt))<=10) return i;
-  if(R.pit&&R.pit.boxes.length&&state.section==='race'&&state.raceTab==='pits'&&V.dist(sp,toS(lineAt(R.pit.line,R.pit.cs).pt))<=10) return 'pitc';
-  if(state.section==='drs') for(const z of R.drs) for(const [k,d] of [['a',z.dAct],['e',z.dEnd],['d',z.dDet]]) if(V.dist(sp,toS(lineAt(R.line,R.sOf(d)).pt))<=10) return 'drs:'+z.i+':'+k;
+  if(R.pit&&R.pit.boxes.length&&state.section==='race'&&V.dist(sp,toS(lineAt(R.pit.line,R.pit.cs).pt))<=10) return 'pitc';
+  if(state.section==='race') for(const z of R.drs) for(const [k,d] of [['a',z.dAct],['e',z.dEnd],['d',z.dDet]]) if(V.dist(sp,toS(lineAt(R.line,R.sOf(d)).pt))<=10) return 'drs:'+z.i+':'+k;
   return null;
 }
 function raceDown(sp,wp){
@@ -1749,7 +1802,7 @@ function barHit(sp){
 function barDown(sp,wp,e){
   state.drag={type:'none'};
   const R=state.race,r=state.doc.race;
-  if(!R){toast('Make a closed loop the race track first, in the Race section.');return;}
+  if(!R){toast('Make a closed loop the race track first, in Race setup.');return;}
   if(e.altKey){const Bn=barNearest(sp,9);if(Bn){if(barSplitAt(Bn.i,latAt(R,wp).d)) toast('Barrier split. Each part can now have its own type and run-off.');return;}}
   const h=barHit(sp);state.barm=false;
   if(!h){
@@ -1851,13 +1904,54 @@ function snapBarEnd(sp){
   for(const B of R.barriers){const g=barGeo(R,B);for(const q of [g.line[0],g.line[g.line.length-1]]) if(V.dist(sp,toS(q))<=10) return q;}
   return null;
 }
+/* collapsible group in the panel; open state survives re-renders */
+function grp(key,title,meta,body,closedByDefault){
+  const open=state.grp[key]!=null?state.grp[key]:!closedByDefault;
+  return `<div class="grp"><button class="grph" data-act="grp:${key}" aria-expanded="${open}">${title}${meta?(String(meta)[0]==='@'?`<span class="gmeta" data-live="${String(meta).slice(1)}"></span>`:`<span class="gmeta">${esc(String(meta))}</span>`):''}</button>${open?`<div class="grpb">${body}</div>`:''}</div>`;
+}
+const GROUND_KINDS=[['grass','Grass'],['gravel','Gravel'],['tarmac','Tarmac'],['sand','Sand'],['auto','Auto']];
+function groundPick(){
+  const r=state.doc.race; if(!r) return '';
+  return `<h3>Default ground</h3><div class="seg wide" role="group" aria-label="Default ground">${GROUND_KINDS.map(([v,l])=>`<button data-act="ground:${v}" aria-pressed="${r.ground===v}">${l}</button>`).join('')}</div>
+    <p class="lead">${r.ground==='auto'?'Grass in the open, pavement next to buildings.':'Everywhere you haven\u2019t filled is '+r.ground+'.'} Paint other ground on top with Fill (F).</p>`;
+}
+function settingsHTML(){
+  const r=state.doc.race;
+  return `<div class="sethead"><h3>Settings and track info</h3><button class="btn" data-act="setDone">Done</button></div>
+    ${r?`<h3>Track markings</h3>
+    <label class="check"><input type="checkbox" data-act="linesOn" ${r.lines.on?'checked':''}> White lines on the track edges</label>
+    ${r.lines.on?`<div class="field"><label for="lineW">Line width</label><span class="in"><input class="num" id="lineW" type="number" min="0.05" max="0.6" step="0.05" data-act="lineW"> m</span></div>`:''}
+    <div class="field"><label for="turnMin">Number bends from</label><span class="in"><input class="num" id="turnMin" type="number" min="1" max="90" step="1" data-act="turnMin"> °</span></div>`:''}`;
+}
+function readyItems(cached){
+  const R=state.race,r=state.doc.race,out=[];
+  const it=(st,txt,sub,fix,lab)=>out.push({st,txt,sub,fix,lab});
+  if(!R||!R.closed){it('no','Race track','Close a loop and make it the race track','sec:race','Set up');return out;}
+  it('ok','Race track',(R.L/1000).toFixed(3)+' km · '+R.turns.length+' turns');
+  it(r.start?'ok':'no','Start line',r.start?'Placed':'Not placed yet','grp:start','Place');
+  const gridOk=r.start&&!(R.gridNeed>R.gridAvail+0.5);
+  it(gridOk?'ok':'no','Grid',gridOk?r.cars+' slots fit behind the line':r.start?'Doesn\u2019t fit behind the line':'Needs the start line','grp:grid','Fix');
+  it(R.pit?(R.pit.fits?'ok':'no'):'opt','Pit lane',R.pit?(R.pit.fits?r.cars+' boxes':'The boxes don\u2019t fit'):'Optional, but AI cars need one to pit','grp:pits',R.pit?'Fix':'Add');
+  const nk=r.kerbs.on?R.kerbs.length:0;
+  it(nk?'ok':'opt','Kerbs',nk?nk+' kerbs':'None','sec:kerbs','Add');
+  const nb=r.barriers.on&&r.barriers.list?r.barriers.list.length:0;
+  it(nb?'ok':'opt','Barriers',nb?nb+' barriers':'None: cars can drive off the map','sec:runoff','Add');
+  it('ok','Ground',r.ground==='auto'?'Grass, pavement by buildings':'Default: '+r.ground,'sec:runoff','Change');
+  const ck=cached&&state.chkN!=null?state.chkN:computeChecks(R).length;
+  it(ck?'no':'ok','Widths, bends and gradients',ck?ck+' to look at, listed below':'All within your limits');
+  return out;
+}
+function readyHTML(){
+  const items=readyItems(),bad=items.filter(x=>x.st==='no').length;
+  return `<h3>Race-ready</h3><p class="lead">${bad?bad+' thing'+(bad===1?'':'s')+' to sort before it\u2019s ready to race.':'Ready to race. Download the Track Pack to make the game files.'}</p>
+    <ul class="rdy">${items.map(x=>`<li><span class="st ${x.st}" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span class="rt">${esc(x.txt)}<small>${esc(x.sub)}</small></span>${x.fix&&x.st!=='ok'?`<button class="btn" data-act="go:${x.fix}">${x.lab}</button>`:''}</li>`).join('')}</ul>
+    <div class="row"><button class="btn solid" data-act="dl:pack">Download Track Pack</button><button class="btn" data-act="dl:json">Project file</button></div>`;
+}
 function fillCtxHTML(){
   const K=[['grass','Grass'],['gravel','Gravel'],['tarmac','Tarmac'],['sand','Sand']];
   return `<h3>Fill ground</h3><div class="seg quad" role="group" aria-label="Ground to fill">${K.map(([v,l])=>`<button data-act="fillK:${v}" aria-pressed="${state.fillKind===v}">${l}</button>`).join('')}</div>
-    <p>Click an area enclosed by the track, barriers, walls, dividers, other ground or buildings. It becomes a ground shape you can reshape with Direct select.</p>
-    <p>To split an area, say gravel then grass, draw a line with the Pen first and make it a <b>Divider</b>.</p>
-    <p>To paint an edge barrier's run-off, click inside it: each barrier's run-off fills on its own. Alt-click the barrier to split it first if only part should change.</p>
-    <p>Ground you don't fill counts as grass in the open and pavement next to buildings.</p>`;
+    <p class="lead">Click an enclosed area, or inside a barrier's run-off, to paint it.</p>
+    ${grp('fhow','More on filling','',`<p>Fill stops at the track, barriers, walls, dividers, other ground and buildings. It makes a shape you can reshape with Direct select. To split an area, draw a line with the Pen and make it a <b>Divider</b>. Alt-click a barrier to split its run-off.</p>`,true)}`;
 }
 /* flood fill on a 0.5 m raster around the click, bounded by everything solid, then traced back to a shape */
 function fillAt(wp){
@@ -2165,7 +2259,7 @@ function draw(){
         `<rect width="100%" height="100%" fill="url(#gmin)"></rect><rect width="100%" height="100%" fill="url(#gmaj)"></rect>`;
   s+=`<g transform="matrix(${z} 0 0 ${z} ${tx} ${ty})">`;
   /* ground layers: grass everywhere (if chosen), surfaces, run-off, grandstands */
-  if(rr.ground==='grass'){const gb=groundBox();if(gb) s+=`<rect class="sf sf-grass" x="${gb[0]}" y="${gb[1]}" width="${gb[2]-gb[0]}" height="${gb[3]-gb[1]}" rx="40"></rect>`;}
+  if(rr.ground&&rr.ground!=='auto'){const gb=groundBox();if(gb) s+=`<rect class="sf sf-${rr.ground}" x="${gb[0]}" y="${gb[1]}" width="${gb[2]-gb[0]}" height="${gb[3]-gb[1]}" rx="40"></rect>`;}
   const ROs=R?runoffShapes(R,rr.runoff,W):[];
   for(const o of ROs){if(o.gravel) s+=`<path class="sf sf-gravel" d="${polyD(o.gravel,true)}"></path>`;if(o.tarmac) s+=`<path class="sf sf-tarmac" d="${polyD(o.tarmac,true)}"></path>`;}
   if(R) for(const B of R.barriers){const g=barGeo(R,B);s+=`<path class="sf sf-${B.surface}" d="${polyD(g.poly,true)}"></path>`;}
@@ -2402,7 +2496,7 @@ function draw(){
     const markLbl=(sv,txt,cls)=>{const at=lineAt(ln,sv),nn=[-at.tan[1],at.tan[0]],q=V.add(toS(at.pt),V.mul(nn,offS+8));s+=pill(q[0],q[1],txt,cls);};
     if(R.sectors){const ord=R.sectors.map((sv,i)=>({sv,d:R.dist(R.s0,sv)})).sort((a,c)=>a.d-c.d);ord.forEach((o,i)=>markLbl(o.sv,'S'+(i+2),'pill sec'));}
     if(rr.start) markLbl(R.s0,'START','pill ink');
-    for(const z of R.drs){markLbl(R.sOf(z.dAct),'DRS '+(z.i+1),'pill drs');if(state.tool==='race'&&state.section==='drs') markLbl(R.sOf(z.dDet),'DETECT '+(z.i+1),'pill drs');}
+    for(const z of R.drs){markLbl(R.sOf(z.dAct),'DRS '+(z.i+1),'pill drs');if(state.tool==='race'&&state.section==='race') markLbl(R.sOf(z.dDet),'DETECT '+(z.i+1),'pill drs');}
     if(R.pit){
       const PT=R.pit,o=PT.width*z/2+16;
       for(const [pt,txt] of [[PT.entry,'PIT IN'],[PT.exit,'PIT OUT']]){const q=toS(pt);s+=pill(q[0],q[1]-o,txt,'pill ink');}
@@ -2411,8 +2505,8 @@ function draw(){
     if(z*rr.grid.gap>=26&&tool==='race') for(const g of R.grid){const q=toS(V.add(g.pt,V.mul([g.t[1],-g.t[0]],g.side*((g.q||W/4)+3))));s+=`<text class="nlab" x="${q[0].toFixed(1)}" y="${(q[1]+4).toFixed(1)}" text-anchor="middle">${g.n}</text>`;}
     if(tool==='race'){
       const hs=[];if(rr.start) hs.push(lineAt(ln,R.s0).pt);if(R.sectors) hs.push(...R.sectors.map(sv=>lineAt(ln,sv).pt));
-      if(R.pit&&R.pit.boxes.length&&state.section==='race'&&state.raceTab==='pits') hs.push(lineAt(R.pit.line,R.pit.cs).pt);
-      if(state.section==='drs') for(const z of R.drs) for(const d of [z.dDet,z.dAct,z.dEnd]){const q=toS(lineAt(ln,R.sOf(d)).pt);s+=`<circle class="wdg drsh" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="6"></circle>`;}
+      if(R.pit&&R.pit.boxes.length&&state.section==='race') hs.push(lineAt(R.pit.line,R.pit.cs).pt);
+      if(state.section==='race') for(const z of R.drs) for(const d of [z.dDet,z.dAct,z.dEnd]){const q=toS(lineAt(ln,R.sOf(d)).pt);s+=`<circle class="wdg drsh" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="6"></circle>`;}
       for(const pt of hs){const q=toS(pt);s+=`<circle class="wdg" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="6"></circle>`;}
       if(!rr.start&&hv&&hv.act==='raceStart'){const q=toS(hv.pt);s+=`<circle class="wdg on" cx="${q[0]}" cy="${q[1]}" r="5"></circle>`;}
     }
@@ -2440,7 +2534,7 @@ function hintFor(t){
   return {
     pen:state.penPath?'Click for a corner · drag for a curve · Alt-drag to break a handle · click the first point to close · Enter to finish':'Click to start a path · on a selected track, click a segment to add a point or a point to remove it · hold Ctrl for Direct select',
     line:state.penPath?'Click to add a straight · type a length in the panel for precision · click the first point to close · Enter to finish':'Click to start a run of straights, or click the end of an open path to extend it',
-    race:'Drag the start line, sector markers'+(state.section==='drs'?' and DRS points':'')+' along the track · click another path to choose what it is',
+    race:'Drag the start line, sector markers and DRS points along the track · click another path to choose what it is',
     split:'Click the track or a point to cut it there · a loop opens, an open path splits in two',
     direct:'Drag points, handles or segments · Shift-click adds to the selection · Alt-click converts a point · drag empty space to box-select',
     select:'Click a segment to select it · drag to move the whole track · Delete removes it',
@@ -2471,6 +2565,7 @@ function renderPanel(){
   if(p&&!p.closed&&p.nodes.length>1) parts.push('open');
   $('lapSub').textContent=parts.join(' · ');
   renderRealPanel(R);
+  secStatus();
   document.querySelectorAll('[data-tab]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.tab===state.listTab)));
   $('segsRight').textContent=state.listTab==='turns'?'Angle · R':'Length';
 
@@ -2510,7 +2605,7 @@ function renderPanel(){
   const one=s&&state.sel.nodes.size===1?[...state.sel.nodes][0]:null;
   const oneInfo=one!=null&&s.nodes[one]?(s.nodes[one].smooth?'s':'c')+(cornerOf(s,one)?'k':''):'';
   const pcInfo=t==='select'&&s&&state.sel.piece!=null?'p'+state.sel.piece:'';
-  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs',raceKey=secR?[state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,(state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]&&rr.kerbs.list[state.ksel].bands||[]).map(b=>b.t).join('+'),state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface+rr.barriers.car+(rr.barriers.list?rr.barriers.list.filter(x=>x.auto).length:0),state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
+  const rr=state.doc.race||{},secR=RACE_SECS.includes(state.section)||state.section==='kerbs'||state.section==='settings'||state.section==='ready',raceKey=secR?[JSON.stringify(state.grp),rr.ground,state.section==='ready'?readyItems().map(x=>x.st+x.sub).join():'',state.tool,state.fillKind,rr.lines&&rr.lines.on,state.section,state.ksel,(state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]&&rr.kerbs.list[state.ksel].bands||[]).map(b=>b.t).join('+'),state.karm,state.bsel,state.bkey,state.barm,rr.barriers&&rr.barriers.list?rr.barriers.list.length:-1,rr.barriers&&rr.barriers.on,rr.barriers&&rr.barriers.type+rr.barriers.surface+rr.barriers.car+(rr.barriers.list?rr.barriers.list.filter(x=>x.auto).length:0),state.bsel!=null&&rr.barriers&&rr.barriers.list&&rr.barriers.list[state.bsel]?(b=>b.type+b.surface+b.tyres+b.pts.length)(rr.barriers.list[state.bsel]):'',rr.kerbs&&rr.kerbs.list?rr.kerbs.list.length:-1,rr.kerbs&&rr.kerbs.place,state.ksel!=null&&rr.kerbs&&rr.kerbs.list&&rr.kerbs.list[state.ksel]?rr.kerbs.list[state.ksel].place+rr.kerbs.list[state.ksel].side:'',!!rr.start,!!rr.sectors,rr.reversed,rr.arrows,rr.numbers,rr.loop,state.race?state.race.closed:'',state.raceTab,rr.grid&&rr.grid.pole,rr.kerbs&&rr.kerbs.on,rr.runoff&&rr.runoff.on,rr.runoff&&rr.runoff.type,rr.drs&&rr.drs.length,(selPath()||{}).role,(selPath()||{}).kind,rr.pit&&rr.pit.path,!!(state.race&&state.race.pit),state.race&&state.race.clockwise].join(','):'';
   const wKey=t==='width'?[state.wsel,(rr.widths||[]).length,state.wsel!=null&&rr.widths&&rr.widths[state.wsel]?[rr.widths[state.wsel].ease,rr.widths[state.wsel].link].join(':'):'',!!state.race].join(','):'';
   const key=[raceKey,wKey,t,state.sel.path,[...state.sel.nodes].join(','),state.penPath?'d':'',state.ruler?'r':'',s?s.closed:'',s?s.nodes.length:'',state.arc.dir,state.arc.ghost,oneInfo,pcInfo].join('|');
   if(key!==ctxKey){ctxKey=key;$('ctx').innerHTML=ctxHTML(t,s);$('ctx').hidden=!$('ctx').innerHTML.trim();}
@@ -2519,7 +2614,8 @@ function renderPanel(){
 function cornerOf(p,j){const b=p&&state.bakes.get(p.id);return b&&b.corners[j];}
 function ctxHTML(t,s){
   const sec=state.section;
-  if(sec==='view') return '';
+  if(sec==='settings') return settingsHTML();
+  if(sec==='ready') return readyHTML();
   if(sec==='kerbs') return kerbCtxHTML();
   if(RACE_SECS.includes(sec)) t='race';
   else if(t==='race'||t==='kerb'||t==='barrier'||t==='fill') return '';
@@ -2550,57 +2646,43 @@ function ctxHTML(t,s){
       const attach=other.role==='wall'&&!other.closed&&R?`<button class="btn" data-act="battach">Attach to the track edge</button><p>Turns this barrier into an edge barrier that follows the track.</p>`:'';
       pick=`<div class="pick"><h3>Selected shape</h3>${sel}${roadBtns}${attach}</div>`;
     }
-    if(!R) return `<h3>${sec==='drs'?'DRS':sec==='runoff'?'Run-off':'Race layout'}</h3><p>Close a loop first, then click it here to make it the race track. Any path can be the race track.</p>${pick}`;
-    const tb=(k,l)=>`<button data-act="rt:${k}" aria-pressed="${(state.raceTab||'layout')===k}">${l}</button>`;
-    const tabs=sec==='race'?`<div class="seg wide" role="group" aria-label="Race settings">${tb('layout','Layout')}${tb('pits','Grid &amp; pits')}</div>`:'';
-    if(sec==='drs'){
-      const zl=R.drs.map(z=>`<div class="zrow"><span class="ix">DRS ${z.i+1}</span><span class="mono" data-live="drs${z.i}"></span><button class="btn sm" data-act="drsDel:${z.i}">Remove</button></div>`).join('');
-      return `<h3>DRS zones</h3>
-        ${zl||'<p>No DRS zones yet.</p>'}
-        <button class="btn" data-act="drsAdd" ${r.drs.length>=4?'disabled':''}>Add DRS zone</button>
-        <p>A new zone goes on the longest straight without one. Drag its green circles to move the detection point, activation point and end. Up to four zones.</p>`;
-    }
+    if(!R) return `${sec==='runoff'?groundPick():''}<h3>${sec==='runoff'?'Surroundings':'Race setup'}</h3><p>Close a loop with the Pen, then click it here and choose <b>Make race track</b>.</p>${pick}`;
     if(sec==='runoff'){
-            return `${pick}${state.tool==='fill'?fillCtxHTML():barCtxHTML()}
-        <h3>Draw your own</h3>
-        <p>Draw a shape with the Pen or Line tool, then come back here and click it to choose what it is: grass, gravel, tarmac, sand, a grandstand, or a wall or barrier. Walls can be open lines.</p>`;
+      return `${groundPick()}${pick}${state.tool==='fill'?fillCtxHTML():barCtxHTML()}
+        ${grp('own','Draw your own walls and ground','',`<p>Draw a shape with the Pen or Line tool, then click it here to choose what it is: ground, a wall or barrier, a grandstand or a divider. Walls can be open lines.</p>`,true)}`;
     }
-    if(state.raceTab==='pits'){
-      const pitTxt=R.pit?'':`<p>Draw the pit lane as an open path with the Pen or Line tool, from the track to the track. Then click it here and choose <b>Make pit lane</b>.</p>`;
-      return `${tabs}${pick}
+    const dirBtns=R.closed?`<button data-act="raceCW" aria-pressed="${!!R.clockwise}">Clockwise</button><button data-act="raceCCW" aria-pressed="${!R.clockwise}">Anticlockwise</button>`:`<button data-act="raceFwd" aria-pressed="${!r.reversed}">Forward</button><button data-act="raceRev" aria-pressed="${!!r.reversed}">Reverse</button>`;
+    const pitTxt=R.pit?'':`<p>Draw the pit lane as an open path from the track to the track, then click it and choose <b>Make pit lane</b>.</p>`;
+    const zl=R.drs.map(z=>`<div class="zrow"><span class="ix">DRS ${z.i+1}</span><span class="mono" data-live="drs${z.i}"></span><button class="btn sm" data-act="drsDel:${z.i}">Remove</button></div>`).join('');
+    return `${pick}
+      ${grp('start','Start and direction',r.start?'Placed':'Not placed',`
+        <div class="field"><span>Direction</span><div class="seg" role="group" aria-label="Direction of travel">${dirBtns}</div></div>
+        <p>${r.start?'Drag the circle on the chequered line to move it.':'Click the track to place the start line.'}</p>
+        <div class="row"><button class="btn" data-act="startStraight">On the longest straight</button></div>`)}
+      ${grp('grid','Grid','@gridMeta',`
         <div class="field"><label for="carsIn">Cars</label><span class="in"><input class="num" id="carsIn" type="number" min="0" max="60" step="1" data-act="cars"></span></div>
-        <p>Sets both the grid slots and the pit boxes.</p>
-        <h3>Grid</h3>
-        ${r.start?'':'<p>Place the start line first. The grid forms up behind it.</p>'}
         <div class="field"><span>Pole</span><div class="seg" role="group" aria-label="Pole side"><button data-act="poleAuto" aria-pressed="${r.grid.pole==='auto'}">Auto</button><button data-act="poleL" aria-pressed="${r.grid.pole==='left'}">Left</button><button data-act="poleR" aria-pressed="${r.grid.pole==='right'}">Right</button></div></div>
         <div class="field"><label for="gridGap">Slot spacing</label><span class="in"><input class="num" id="gridGap" type="number" min="4" max="40" step="1" data-act="gridGap"> m</span></div>
         <div class="kv"><span>Grid length</span><span data-live="gridLen"></span></div>
-        <div class="note" data-live="gridNote"></div>
-        <h3>Pit lane</h3>
-        ${pitTxt}
+        <div class="note" data-live="gridNote"></div>`)}
+      ${grp('pits','Pit lane',R.pit?'@pitMeta':'None yet',`${pitTxt}
         ${R.pit?`<div class="kv"><span>Pit lane length</span><span data-live="pitLen"></span></div>
         <div class="field"><label for="pitW">Lane width</label><span class="in"><input class="num" id="pitW" type="number" min="3" max="30" step="0.5" data-act="pitW"> m</span></div>
         <div class="field"><label for="boxLen">Box length</label><span class="in"><input class="num" id="boxLen" type="number" min="6" max="40" step="1" data-act="boxLen"> m</span></div>
         <div class="row"><button class="btn" data-act="pitFlip">Boxes on the other side</button><button class="btn" data-act="pitCentre">Centre the boxes</button></div>
-        <p>Drag the circle on the pit lane to slide the row of boxes along it.</p>
-        <div class="note" data-live="pitNote"></div>`:''}`;
-    }
-    const dirBtns=R.closed?`<button data-act="raceCW" aria-pressed="${!!R.clockwise}">Clockwise</button><button data-act="raceCCW" aria-pressed="${!R.clockwise}">Anticlockwise</button>`:`<button data-act="raceFwd" aria-pressed="${!r.reversed}">Forward</button><button data-act="raceRev" aria-pressed="${!!r.reversed}">Reverse</button>`;
-    return `${tabs}${pick}
-      <div class="field"><span>Direction</span><div class="seg" role="group" aria-label="Direction of travel">${dirBtns}</div></div>
-      <div class="kv"><span>Start / finish</span><span data-live="sfState"></span></div>
-      ${r.start?'<p>Drag the circle on the chequered line to move it along the track.</p>':'<p>Click the track to place the start line, or put it on the longest straight.</p>'}
-      <div class="row"><button class="btn" data-act="startStraight">On the longest straight</button></div>
-      ${R.closed?`<label class="check"><input type="checkbox" data-act="sectorsOn" ${r.sectors?'checked':''}> Sector lines</label>
-      ${r.sectors?'<div class="kv"><span>S1 · S2 · S3</span><span data-live="secLens"></span></div><button class="btn" data-act="sectorThirds">Reset to equal thirds</button>':''}`:''}
-      <label class="check"><input type="checkbox" data-act="linesOn" ${r.lines.on?'checked':''}> White lines on the track edges</label>
-      ${r.lines.on?`<div class="field"><label for="lineW">Line width</label><span class="in"><input class="num" id="lineW" type="number" min="0.05" max="0.6" step="0.05" data-act="lineW"> m</span></div>`:''}
-      <div class="field"><label for="turnMin">Number bends from</label><span class="in"><input class="num" id="turnMin" type="number" min="1" max="90" step="1" data-act="turnMin"> °</span></div>
-      <p>Name the turns in the list below. Show or hide numbers and names in <b>View</b>.</p>`;
+        <p>Drag the circle on the pit lane to slide the boxes along it. The Cars number sets the boxes too.</p>
+        <div class="note" data-live="pitNote"></div>`:''}`)}
+      ${R.closed?grp('sectors','Sectors',r.sectors?'On':'Off',`
+        <label class="check"><input type="checkbox" data-act="sectorsOn" ${r.sectors?'checked':''}> Sector lines</label>
+        ${r.sectors?'<div class="kv"><span>S1 · S2 · S3</span><span data-live="secLens"></span></div><button class="btn" data-act="sectorThirds">Reset to equal thirds</button>':''}`):''}
+      ${grp('drs','DRS zones',r.drs.length?r.drs.length+' zone'+(r.drs.length===1?'':'s'):'None',`
+        ${zl}
+        <button class="btn" data-act="drsAdd" ${r.drs.length>=4?'disabled':''}>Add DRS zone</button>
+        <p>A new zone goes on the longest straight without one. Drag its green circles to move it.</p>`)}`;
   }
   if(t==='width'){
     const R=state.race,r=state.doc.race;
-    if(!R) return `<h3>Track width</h3><p>Close a loop and make it the race track in the Race section. Then set its width at any point here.</p>`;
+    if(!R) return `<h3>Track width</h3><p>Close a loop and make it the race track in Race setup. Then set its width at any point here.</p>`;
     const ws=r.widths||[],k=state.wsel!=null?ws[state.wsel]:null;
     const list=ws.length?`<div class="wlist">${ws.map((q,i)=>({q,i,d:R.dOf(lineProject(R.line,q.pt).s)})).sort((a,b)=>a.d-b.d).map(o=>`<button class="wrow${o.i===state.wsel?' on':''}" data-act="wsel:${o.i}"><span class="ix">${fmtLen(o.d)}</span><span>${(o.q.l+o.q.r).toFixed(1)} m</span><span class="wv">L ${o.q.l.toFixed(1)} · R ${o.q.r.toFixed(1)}${o.q.ease==='linear'?' · lin':''}</span></button>`).join('')}</div>`:'';
     const tips=`<ul><li><b>Click the track</b> to add a width point</li><li><b>Drag its centre</b> to slide it along the track</li><li><b>Drag an edge square</b> to change the width; <b>Alt</b> moves one side only</li><li>Between points the width morphs from one to the next</li></ul>`;
@@ -2667,7 +2749,7 @@ function barCtxHTML(){
   const R=state.race,r=state.doc.race,bc=r.barriers;
   const sg=(opts,cur,act,lab)=>`<div class="seg wide" role="group" aria-label="${lab}">${opts.map(([v,l])=>`<button data-act="${act}:${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
   const TY=[['concrete','Concrete'],['armco','Armco'],['tyres','Tyres']],SF=[['grass','Grass'],['tarmac','Tarmac'],['gravel','Gravel']];
-  let h=`<h3>Barriers &amp; run-off</h3><label class="check"><input type="checkbox" data-act="barOn" ${bc.on?'checked':''}> Show barriers</label>`;
+  let h=`<h3>Barriers</h3><label class="check"><input type="checkbox" data-act="barOn" ${bc.on?'checked':''}> Show barriers</label>`;
   if(!bc.on) return h;
   const b=state.bsel!=null&&bc.list&&bc.list[state.bsel];
   if(b){
@@ -2677,25 +2759,25 @@ function barCtxHTML(){
       <div class="field"><span>Run-off</span></div>${sg(SF,b.surface,'bsurf','Run-off surface')}
       ${state.bkey!=null&&b.pts[state.bkey]?`<div class="field"><label for="bOff">Distance from the edge</label><span class="in"><input class="num" id="bOff" type="number" min="0" max="150" step="0.5" data-act="bOff"> m</span></div>
       <div class="row"><button class="btn" data-act="bsplit">Split here</button><button class="btn" data-act="bkdel" ${b.pts.length<2?'disabled':''}>Remove point</button></div>`:'<p>Click a square to edit that point, or click the barrier to add one.</p>'}
-      <div class="row"><button class="btn" data-act="bdetach">Detach from edge</button><button class="btn" data-act="bdel">Delete barrier</button></div>
-      <p>Alt-click a barrier to split it there. <b>Detach</b> turns it into a free path you can shape with the Pen tools.</p></div>`;
+      <div class="row"><button class="btn" data-act="bdetach">Detach from edge</button><button class="btn" data-act="bdel">Delete barrier</button></div></div>`;
   }
   h+=`<div class="kv"><span>${bc.list&&bc.list.length?'Barriers':'No barriers yet'}</span><span data-live="bCount"></span></div>`;
   {const has=bc.list&&bc.list.length,nAuto=has?bc.list.filter(x=>x.auto).length:0,nEd=has?bc.list.length-nAuto:0;
-  h+=`<h3>Generate</h3><div class="field"><span>Run-off sized for</span></div>${sg(Object.entries(OT_CARS).map(([k,c])=>[k,c.label]),bc.car,'bcar','Car the run-off is sized for')}
+  h+=`<h3>New barriers</h3>${sg(TY,bc.type,'bdefT','New barrier type')}${sg(SF,bc.surface,'bdefS','New run-off surface')}
+    <p class="lead">Click beyond a track edge to add a barrier there.</p>`;
+  h+=grp('bhow','How to edit barriers','',`<ul><li><b>Click a barrier</b> or its run-off to select it</li><li><b>Drag a square</b> in, out or along to shape the run-off</li><li><b>Click the selected barrier</b> to add a point</li><li><b>Drag a round end</b> to open or close a gap</li><li><b>Alt-click</b> or Split (X) cuts it in two; <b>Delete</b> removes a point or the barrier</li><li><b>Detach</b> turns it into a free path for the Pen tools</li></ul>`,true);
+  h+=grp('bgen','Generate barriers','',`${sg(Object.entries(OT_CARS).map(([k,c])=>[k,c.label]),bc.car,'bcar','Car the run-off is sized for')}
     <div class="field"><label for="bDepth">Deepest run-off</label><span class="in"><input class="num" id="bDepth" type="number" min="2" max="150" step="1" data-act="bDepth"> m</span></div>
     <div class="field"><label for="bVerge">Verge on straights</label><span class="in"><input class="num" id="bVerge" type="number" min="0" max="50" step="0.5" data-act="bVerge"> m</span></div>
-    <p>Run-off goes where a car leaving the track would slide: deepest after each corner's apex and exit, straight on at the end of fast straights, a verge elsewhere. It stops halfway to other parts of the track and the pit lane (a concrete pit wall there), and short of buildings, trees and water. New barriers use the type and surface below.</p>`;
-  h+=has?`<div class="row"><button class="btn" data-act="bgen">Regenerate</button><button class="btn${state.barm?' solid':''}" data-act="bgenall">${state.barm?'Replace all, sure?':'Replace all'}</button></div><p>${nEd?`<b>Regenerate</b> keeps the ${nEd} barrier${nEd===1?'':'s'} you've edited and replaces the rest.`:'<b>Regenerate</b> replaces the barriers you haven\'t edited; edited ones are kept.'}</p>`:`<button class="btn" data-act="bgen">Generate barriers</button>`;}
-  h+=`<h3>New barriers</h3>${sg(TY,bc.type,'bdefT','New barrier type')}${sg(SF,bc.surface,'bdefS','New run-off surface')}
-    <ul><li><b>Click a barrier</b> or its run-off to select it</li><li><b>Drag a square</b> in, out or along to shape the run-off</li><li><b>Click the selected barrier</b> to add a point there</li><li><b>Drag a round end</b> to open or close a gap</li><li><b>Alt-click</b> a barrier, or use Split (X), to cut it in two</li><li><b>Delete</b> removes the selected point, or the whole barrier</li><li><b>Click beyond an edge</b> where there's no barrier to add one</li></ul>`;
+    <p>Run-off goes where a car leaving the track would slide, and stops short of other track, buildings, trees and water.${nEd?` Regenerate keeps the ${nEd} barrier${nEd===1?'':'s'} you've edited.`:''}</p>
+    ${has?`<div class="row"><button class="btn" data-act="bgen">Regenerate</button><button class="btn${state.barm?' solid':''}" data-act="bgenall">${state.barm?'Replace all, sure?':'Replace all'}</button></div>`:`<button class="btn" data-act="bgen">Generate barriers</button>`}`,true);}
   return h;
 }
 function kerbCtxHTML(){
   const R=state.race,r=state.doc.race,kc=r.kerbs;
-  if(!R) return `<h3>Kerbs</h3><p>Make a closed loop the race track first, in the <b>Race</b> section. Kerbs then appear on its corners automatically.</p>`;
+  if(!R) return `<h3>Kerbs</h3><p>Make a closed loop the race track first, in <b>Race setup</b>.</p>`;
   const pl=(cur,act)=>`<div class="seg wide" role="group" aria-label="Where the kerb sits"><button data-act="${act}:road" aria-pressed="${cur==='road'}">On the road</button><button data-act="${act}:beyond" aria-pressed="${cur!=='road'}">Beyond the edge</button></div>`;
-  let h=`<h3>Kerbs</h3><label class="check"><input type="checkbox" data-act="kerbsOn" ${kc.on?'checked':''}> Show kerbs</label>`;
+  let h=`<h3>Kerbs</h3><p class="lead"><b>Draw your own</b> with the Kerbs tool (K): click a track edge to add one, drag its ends to size it, then pick its type.</p><label class="check"><input type="checkbox" data-act="kerbsOn" ${kc.on?'checked':''}> Show kerbs</label>`;
   if(!kc.on) return h;
   const k=state.ksel!=null&&kc.list&&kc.list[state.ksel];
   if(k){
@@ -2703,19 +2785,17 @@ function kerbCtxHTML(){
     const num=(i,f,lab,mn,mx,st)=>`<label for="kb-${i}-${f}">${lab}<span class="in"><input class="num" id="kb-${i}-${f}" type="number" min="${mn}" max="${mx}" step="${st}" data-kb="${i}:${f}"> m</span></label>`;
     h+=`<div class="pick"><h3>Selected kerb</h3><div class="kv"><span>${k.side==='L'?'Left':'Right'} side</span><span data-live="kLen"></span></div>
     <div class="kbpre" role="group" aria-label="Kerb type">${KB_PRESETS.map(([l,ts],i)=>`<button data-act="kpre:${i}" aria-pressed="${ts.join()===cur}">${l}</button>`).join('')}</div>
-    <p class="kbnote">Bands run outward from the track edge. Tapers ease the width in from zero at the start and back to zero at the end.</p>
     <div class="kbands">${bs.map((b,i)=>`<div class="kband"><div class="kbh"><span class="kbsw" style="background:${KB_DRAW[b.t].fill}"></span><select id="kb-${i}-t" data-kb="${i}:t" aria-label="Band ${i+1} type">${Object.entries(KB_TYPES).map(([v,d])=>`<option value="${v}"${v===b.t?' selected':''}>${d.label}</option>`).join('')}</select>${bs.length>1?`<button class="kbx" data-act="kbdel:${i}" aria-label="Remove band ${i+1}">Remove</button>`:''}</div>
       <div class="kbg">${num(i,'w','Max width',0.1,10,0.1)}${i>0?num(i,'gap','Gap before',0,5,0.1):''}${num(i,'tin','Taper in',0,300,1)}${num(i,'tout','Taper out',0,300,1)}</div></div>`).join('')}</div>
     ${bs.length<6?'<button class="btn" data-act="kbadd">Add a band</button>':''}
     <div class="row"><button class="btn" data-act="kside">Other side</button><button class="btn" data-act="kdel">Delete</button></div></div>`;
   }
-  h+=`<div class="kv"><span>${kc.list?'Edited by hand':'Automatic'}</span><span data-live="kCount"></span></div>`;
-  h+=kc.list?`<p>Regenerating puts automatic kerbs back on every bend tighter than the radius below, and replaces your edits.</p>`:`<p>One on the inside at each apex and one on the outside at the exit, following the corners until you edit one. Switch a turn off with its <b>K</b> in the Race section's turn list.</p>`;
-  h+=`<div class="field"><label for="kerbR">${kc.list?'Regenerate on':'On'} bends tighter than</label><span class="in"><input class="num" id="kerbR" type="number" min="10" max="2000" step="10" data-act="kerbR"> m</span></div>`;
-  if(kc.list) h+=`<button class="btn${state.karm?' solid':''}" data-act="kregen">${state.karm?'Replace my edits':'Regenerate kerbs'}</button>`;
-  h+=`<div class="field"><label for="kerbW">Standard kerb width</label><span class="in"><input class="num" id="kerbW" type="number" min="0.5" max="5" step="0.25" data-act="kerbW"> m</span></div>
-    <p>Kerbs sit beyond the white line, between the track edge and the barrier.</p>
-    <ul><li><b>Click a kerb</b> to select it</li><li><b>Drag an end square</b> to lengthen or shorten it</li><li><b>Drag the kerb</b> to slide it along the edge, or across the track to the other side</li><li><b>Delete</b> removes it</li><li><b>Click an empty stretch of edge</b> to add a 30 m kerb</li></ul>`;
+  h+=`<div class="kv"><span>${kc.list?'Your kerbs':'Automatic kerbs'}</span><span data-live="kCount"></span></div>`;
+  h+=grp('khow','How to edit kerbs','',`<ul><li><b>Click a kerb</b> to select it</li><li><b>Drag an end square</b> to lengthen or shorten it</li><li><b>Drag the kerb</b> along the edge, or across to the other side</li><li><b>Click an empty stretch of edge</b> to add a 30 m kerb</li><li><b>Delete</b> removes it</li></ul>`,true);
+  h+=grp('kauto','Automatic kerbs','',`<p>${kc.list?'Regenerating puts automatic kerbs on every bend tighter than this, and replaces your edits.':'An apex and an exit kerb on every bend tighter than this, until you edit one.'}</p>
+    <div class="field"><label for="kerbR">Bends tighter than</label><span class="in"><input class="num" id="kerbR" type="number" min="10" max="2000" step="10" data-act="kerbR"> m</span></div>
+    ${kc.list?`<button class="btn${state.karm?' solid':''}" data-act="kregen">${state.karm?'Replace my edits':'Regenerate kerbs'}</button>`:''}
+    <div class="field"><label for="kerbW">Standard kerb width</label><span class="in"><input class="num" id="kerbW" type="number" min="0.5" max="5" step="0.25" data-act="kerbW"> m</span></div>`,true);
   return h;
 }
 function setVal(id,v){const el=$(id);if(el&&document.activeElement!==el) el.value=v;}
@@ -2746,7 +2826,7 @@ function refreshCtx(t,s){
     const k=state.doc.race.widths[state.wsel];
     if(k){setVal('wL',+k.l.toFixed(2));setVal('wR',+k.r.toFixed(2));setLive('wtot',(k.l+k.r).toFixed(1)+' m');setLive('wdist',fmtLen(state.race.dOf(lineProject(state.race.line,k.pt).s)));}
   }
-  if((RACE_SECS.includes(state.section)||state.section==='kerbs')&&state.race){
+  if((RACE_SECS.includes(state.section)||state.section==='kerbs'||state.section==='settings')&&state.race){
     const R=state.race,r=state.doc.race;
     if(r.lines) setVal('lineW',r.lines.width);
     setLive('kCount',R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'));
@@ -2757,7 +2837,7 @@ function refreshCtx(t,s){
     setLive('sfState',r.start?'Placed':'Not placed');
     if(R.sectorLens) setLive('secLens',R.sectorLens.map(x=>(x/1000).toFixed(2)).join(' · ')+' km');
     setVal('turnMin',r.turnMin);
-    setVal('carsIn',r.cars);setVal('gridGap',r.grid.gap);
+    setVal('carsIn',r.cars);setVal('gridGap',r.grid.gap);setLive('gridMeta',r.cars+' cars');setLive('pitMeta',r.cars+' boxes');
     setVal('kerbR',r.kerbs.maxR);setVal('kerbW',r.kerbs.width);setVal('roDepth',r.runoff.depth);setVal('bDepth',r.barriers.depth);setVal('bVerge',r.barriers.verge);setVal('roTar',r.runoff.tarmac);setVal('roR',r.runoff.maxR);
     for(const z of R.drs){let L=z.dEnd-z.dAct;if(L<0) L+=R.L;setLive('drs'+z.i,Math.round(L)+' m · detect '+Math.round(((z.dAct-z.dDet)%R.L+R.L)%R.L)+' m before');}
     setLive('gridLen',R.gridNeed?Math.round(R.gridNeed)+' m':'—');
@@ -2769,6 +2849,11 @@ function refreshCtx(t,s){
 $('ctx').addEventListener('click',e=>{
   const btn=e.target.closest('button[data-act]'); if(!btn) return;
   const act=btn.dataset.act,s=selPath();
+  if(act.startsWith('grp:')){const k=act.slice(4),el=btn;state.grp[k]=el.getAttribute('aria-expanded')!=='true';ctxKey='';render();return;}
+  if(act==='setDone'){setSection(state.prevSec&&state.prevSec!=='settings'?state.prevSec:'race');return;}
+  if(act.startsWith('go:')){const g=act.slice(3);if(g.startsWith('sec:')) setSection(g.slice(4)); else if(g.startsWith('grp:')){state.grp[g.slice(4)]=true;setSection('race');}return;}
+  if(act.startsWith('dl:')){const b=document.querySelector(`#dlMenu [data-dl="${act.slice(3)}"]`);if(b) b.click();return;}
+  if(act.startsWith('ground:')&&state.doc.race){state.doc.race.ground=act.slice(7);commit();ctxKey='';render();return;}
   if(act==='finish'){state.penPath=null;}
   else if(act==='closePath'){const ap=getPath(state.penPath);if(ap&&ap.nodes.length>=3){ap.closed=true;state.penPath=null;commit();}}
   else if(act==='closePath2'){if(s&&s.nodes.length>=3){s.nodes[s.nodes.length-1].ho=null;s.nodes[0].hi=null;s.closed=true;commit();}}
@@ -2955,11 +3040,11 @@ function syncDocInputs(){$('trackName').value=state.doc.name;$('widthIn').value=
 const TOOLDEF={"select": ["Select", "Select", "V", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 3l13 8-6 1.5L10 19z\"></path></svg>"], "direct": ["Direct select", "Direct", "A", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l13 8-6 1.5L10 19z\"></path></svg>"], "pen": ["Pen", "Pen", "P", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l6 10-6 9-6-9z\"></path><path d=\"M12 12v9\"></path><circle cx=\"12\" cy=\"11\" r=\"1.4\"></circle></svg>"], "line": ["Straight line", "Line", "L", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 19L19 5\"></path><rect x=\"3\" y=\"17\" width=\"4\" height=\"4\" fill=\"currentColor\" stroke=\"none\"></rect><rect x=\"17\" y=\"3\" width=\"4\" height=\"4\" fill=\"currentColor\" stroke=\"none\"></rect></svg>"], "arc": ["Straights & arcs", "Arc", "R", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 20A16 16 0 0 1 20 4\"></path></svg>"], "round": ["Round corners", "Round", "C", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 21V12a8 8 0 0 1 8-8h9\"></path></svg>"], "split": ["Split", "Split", "X", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><path d=\"M8.5 7.5L20 18M8.5 16.5L20 6\"></path></svg>"], "width": ["Track width", "Width", "W", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3 5c6 2 12 2 18 0M3 19c6-3 12-3 18 0\"></path><path d=\"M12 7.5v8M10 9.5l2-2 2 2M10 13.5l2 2 2-2\"></path></svg>"], "kerb": ["Kerbs", "Kerbs", "K", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 17c4-7 14-7 18 0\" stroke=\"currentColor\" stroke-width=\"5\"></path><path d=\"M3 17c4-7 14-7 18 0\" stroke=\"var(--bg)\" stroke-width=\"3\" stroke-dasharray=\"2.6 2.6\"></path></svg>"], "barrier": ["Barriers", "Barriers", "B", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 9h18M3 15h18\"></path><path d=\"M6 9v6M12 9v6M18 9v6\"></path><path d=\"M4 19h16\" stroke-dasharray=\"2 2\"></path></svg>"], "fill": ["Fill ground", "Fill", "F", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 11l7-7 7 7-7 7z\"></path><path d=\"M5 11h14\"></path><path d=\"M20 15c0 1.5-1 3-1 3s-1-1.5-1-3a1 1 0 0 1 2 0z\"></path></svg>"], "measure": ["Measure", "Measure", "M", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"8\" width=\"20\" height=\"8\" rx=\"1.5\"></rect><path d=\"M6 8v3M10 8v4M14 8v3M18 8v4\"></path></svg>"], "hand": ["Hand", "Hand", "H", "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 12V5.5a1.5 1.5 0 0 1 3 0V11\"></path><path d=\"M11 5a1.5 1.5 0 0 1 3 0v6\"></path><path d=\"M14 6.5a1.5 1.5 0 0 1 3 0V12\"></path><path d=\"M17 9a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7l-2.6-4.1a1.5 1.5 0 0 1 2.5-1.6L8 14\"></path></svg>"]};
 const GROUPS=[['select','direct'],['pen','line'],['arc','round'],['split'],['width'],['kerb'],['barrier','fill'],['measure'],['hand']];
 const gShown=GROUPS.map(g=>g[0]);
-const RACE_SECS=['race','drs','runoff'];
+const RACE_SECS=['race','runoff'];
 function renderTools(){
   $('tools').innerHTML=GROUPS.map((g,gi)=>{
     const on=g.includes(state.tool),t=on?state.tool:gShown[gi],d=TOOLDEF[t];
-    return `<div class="tgrp"><button class="tb" data-tool="${t}" data-g="${gi}" aria-pressed="${on}" title="${esc(d[0])}  ${d[2]}${g.length>1?' · hold for more':''}">${d[3]}<span class="lbl">${d[1]}</span><span class="key">${d[2]}</span>${g.length>1?'<i class="tri"></i>':''}</button>${g.length>1?`<button class="tmore" data-more="${gi}" aria-haspopup="menu" aria-label="More tools: ${g.map(x=>esc(TOOLDEF[x][0])).join(', ')}"></button>`:''}</div>`;
+    return `<div class="tgrp"><button class="tb" data-tool="${t}" data-g="${gi}" aria-pressed="${on}" aria-label="${esc(d[0])}" aria-keyshortcuts="${d[2]}">${d[3]}<span class="lbl">${d[1]}</span><span class="key">${d[2]}</span></button>${g.length>1?`<button class="tmore" data-more="${gi}" aria-haspopup="menu" aria-expanded="false" aria-label="More tools: ${g.map(x=>esc(TOOLDEF[x][0])).join(', ')}" data-tip="${g.length} tools here: ${g.map(x=>esc(TOOLDEF[x][0])).join(', ')}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>`:''}</div>`;
   }).join('');
 }
 function setTool(t,fromSection){
@@ -2967,10 +3052,10 @@ function setTool(t,fromSection){
   state.tool=t;
   const gi=GROUPS.findIndex(g=>g.includes(t)); if(gi>=0) gShown[gi]=t;
   if(!fromSection){
-    if(t==='race'&&state.section!=='race'&&state.section!=='drs') state.section='race';
+    if(t==='race'&&state.section!=='race') state.section='race';
     else if(t==='kerb') state.section='kerbs';
     else if(t==='barrier'||t==='fill') state.section='runoff';
-    else if(t!=='race'&&t!=='kerb'&&t!=='barrier'&&t!=='fill'&&t!=='hand'&&t!=='measure'&&(RACE_SECS.includes(state.section)||state.section==='kerbs')) state.section='track';
+    else if(t!=='race'&&t!=='kerb'&&t!=='barrier'&&t!=='fill'&&t!=='hand'&&t!=='measure'&&state.section!=='track') state.section='track';
   }
   if(t!=='kerb'){state.ksel=null;state.karm=false;}
   if(t!=='barrier'){state.bsel=null;state.bkey=null;state.barm=false;}
@@ -2979,10 +3064,12 @@ function setTool(t,fromSection){
   state.hover=null; ctxKey=''; updateCursor(); render();
 }
 function setSection(sec){
+  if(sec==='settings'&&state.section!=='settings') state.prevSec=state.section;
   state.section=sec; state.karm=false;
   state.barm=false;
   if(sec==='runoff'){if(state.tool!=='barrier'&&state.tool!=='fill') setTool('barrier',true);}
-  else if(RACE_SECS.includes(sec)){if(state.tool!=='race') setTool('race',true);if(sec==='race') state.listTab='turns';}
+  else if(sec==='settings'||sec==='ready'){if(state.tool==='race'||state.tool==='kerb'||state.tool==='barrier'||state.tool==='fill') setTool('select',true);}
+  else if(RACE_SECS.includes(sec)){if(state.tool!=='race') setTool('race',true);}
   else if(sec==='kerbs'){if(state.tool!=='kerb') setTool('kerb',true);}
   else if(sec==='track'){if(state.tool==='race'||state.tool==='kerb'||state.tool==='barrier'||state.tool==='fill') setTool('select',true);state.listTab='segs';}
   $('segList')._h=''; ctxKey=''; renderSecs(); render();
@@ -2991,8 +3078,23 @@ function setSection(sec){
 function renderSecs(){
   document.querySelectorAll('#secs [data-sec]').forEach(b=>{const on=b.dataset.sec===state.section;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
   document.querySelectorAll('[data-in]').forEach(el=>el.classList.toggle('secoff',!el.dataset.in.split(' ').includes(state.section)));
+  $('setBtn').setAttribute('aria-pressed',String(state.section==='settings'));
+  secStatus();
+}
+/* one-line status under each section button */
+function secStatus(){
+  const R=state.race,r=state.doc.race,set=(k,t,bad)=>{const el=$('ss-'+k);if(!el) return;if(el.textContent!==t) el.textContent=t;el.classList.toggle('bad',!!bad);};
+  if(!R||!r){set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
+  set('race',r.start?r.cars+' cars':'No start line',!r.start);
+  set('kerbs',r.kerbs.on?R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'):'Hidden');
+  const nb=r.barriers.on&&r.barriers.list?r.barriers.list.length:0;
+  set('runoff',(r.ground==='auto'?'Auto':r.ground[0].toUpperCase()+r.ground.slice(1))+(nb?', '+nb+' walls':' ground'));
+  const bad=readyItems(true).filter(x=>x.st==='no').length;
+  set('ready',bad?bad+' thing'+(bad===1?'':'s')+' to fix':'Ready to race',bad);
 }
 $('secs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b) setSection(b.dataset.sec);});
+$('setBtn').addEventListener('click',()=>{if(state.section==='settings') setSection(state.prevSec||'race'); else setSection('settings');});
+$('sumLine').addEventListener('click',()=>setSection('settings'));
 $('secs').addEventListener('keydown',e=>{
   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return;
   const bs=[...document.querySelectorAll('#secs [data-sec]')],i=bs.findIndex(b=>b.dataset.sec===state.section),j=(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;
@@ -3004,9 +3106,10 @@ function openFly(gi,btn){
   const f=$('fly'),g=GROUPS[gi];
   f.innerHTML=g.map(t=>`<button role="menuitemradio" aria-checked="${t===state.tool}" data-pick="${t}">${TOOLDEF[t][3]}<span>${esc(TOOLDEF[t][0])}</span><span class="key">${TOOLDEF[t][2]}</span></button>`).join('');
   const r=btn.closest('.tgrp').getBoundingClientRect();f.style.left=Math.max(8,r.left)+'px';f.style.top=(r.bottom+4)+'px';f.hidden=false;
+  const tm=btn.closest('.tgrp').querySelector('.tmore');if(tm) tm.setAttribute('aria-expanded','true');
   const first=f.querySelector('[aria-checked="true"]')||f.querySelector('button');if(first) first.focus();
 }
-function closeFly(){const f=$('fly');if(f&&!f.hidden) f.hidden=true;}
+function closeFly(){const f=$('fly');if(f&&!f.hidden) f.hidden=true;document.querySelectorAll('.tmore[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));}
 $('tools').addEventListener('pointerdown',e=>{
   const b=e.target.closest('.tb[data-g]');holdOpened=false;clearTimeout(holdT);
   if(b&&GROUPS[+b.dataset.g].length>1) holdT=setTimeout(()=>{holdOpened=true;openFly(+b.dataset.g,b);},380);
@@ -3025,6 +3128,90 @@ $('fly').addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus();}
   else if(e.key==='Escape'){closeFly();}
 });
+
+/* ---------------- hover cards and tooltips ---------------- */
+const IL=(body)=>`<svg viewBox="0 0 240 96" aria-hidden="true">${body}</svg>`;
+const TOOL_CARDS={
+  select:['Click a track to select it, then drag to move the whole thing. Delete removes it.',
+    IL(`<path class="il-road" d="M40 70C40 30 90 22 130 30S200 60 200 70"/><rect class="il-dash" x="28" y="18" width="186" height="64"/><path d="M150 44l14 9-6 1.6-3.4 6z" fill="var(--ink)"/>`)],
+  direct:['Drag single points, curve handles or whole segments. Shift-click to pick several; drag empty space to box-select.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M30 72C60 20 120 20 150 50S200 70 214 40"/><path class="il-thin" d="M118 26L182 74"/><circle class="il-pt" cx="118" cy="26" r="3.5"/><circle class="il-pt" cx="182" cy="74" r="3.5"/><rect class="il-ptf" x="146" y="46" width="8" height="8"/><rect class="il-pt" x="26" y="68" width="8" height="8"/><path d="M160 56l14 9-6 1.6-3.4 6z" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`)],
+  pen:['Click for a corner, click and drag for a smooth curve. Click the first point to close the loop.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M30 70L80 30C110 6 150 60 190 30"/><path class="il-thin" d="M130 22L170 54"/><circle class="il-pt" cx="130" cy="22" r="3"/><circle class="il-pt" cx="170" cy="54" r="3"/><rect class="il-pt" x="26" y="66" width="8" height="8"/><rect class="il-pt" x="76" y="26" width="8" height="8"/><rect class="il-ptf" x="186" y="26" width="8" height="8"/>`)],
+  line:['Click from point to point to lay down straights. Type a length in the panel for an exact one.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M30 74L90 30L170 30L210 66"/><rect class="il-pt" x="26" y="70" width="8" height="8"/><rect class="il-pt" x="86" y="26" width="8" height="8"/><rect class="il-pt" x="166" y="26" width="8" height="8"/><rect class="il-ptf" x="206" y="62" width="8" height="8"/><text class="il-txt" x="116" y="22">80 m</text>`)],
+  arc:['Adds straights and arcs, with set lengths and radii, to the end of the selected open path.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M24 72H110A40 40 0 0 0 150 32V20"/><path class="il-dash" d="M110 72V32H150"/><text class="il-txt" x="116" y="56">r 40</text><rect class="il-ptf" x="146" y="16" width="8" height="8"/>`)],
+  round:['Select a track, then drag a corner’s dot inwards to round it off. Shift snaps to 5 m.',
+    IL(`<path class="il-thin" style="stroke-dasharray:3 3;stroke:var(--muted)" d="M40 78V24H200"/><path class="il-road" style="stroke-width:3" d="M40 78V64A40 40 0 0 1 80 24H200"/><circle class="il-pta" cx="62" cy="46" r="5"/><path class="il-acc" d="M48 32l10 10"/>`)],
+  split:['Click a track or a point to cut it there. A loop opens; an open path becomes two.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M24 60C70 20 100 70 116 50"/><path class="il-road" style="stroke-width:3" d="M128 46C150 30 190 70 216 40"/><rect class="il-pt" x="110" y="44" width="8" height="8"/><rect class="il-pt" x="124" y="40" width="8" height="8"/><path class="il-acc" d="M110 20l12 12M122 20l-12 12"/>`)],
+  width:['Click the track to add a width point, then drag its edge squares. Between points the width morphs smoothly.',
+    IL(`<path d="M20 30C80 34 140 20 220 26L220 76C140 68 80 82 20 64Z" fill="var(--ink)"/><path class="il-acc" style="stroke:var(--bg)" d="M120 30V72M114 36l6-6 6 6M114 66l6 6 6-6"/><rect class="il-pt" x="116" y="18" width="8" height="8"/><rect class="il-pt" x="116" y="70" width="8" height="8"/>`)],
+  kerb:['Click a track edge to add a kerb, drag its ends to size it, then choose its type in the panel.',
+    IL(`<path class="il-road" style="stroke-width:16" d="M20 78C70 78 110 70 130 50S170 20 220 18"/><path d="M58 64C90 62 112 54 126 40" fill="none" stroke="var(--accent)" stroke-width="6"/><path d="M58 64C90 62 112 54 126 40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="5 5"/><rect class="il-pt" x="54" y="60" width="8" height="8"/><rect class="il-pt" x="122" y="36" width="8" height="8"/>`)],
+  barrier:['Click beyond an edge to add a barrier, then drag its squares to shape the run-off behind it.',
+    IL(`<path class="il-road" style="stroke-width:12" d="M20 76C90 76 140 60 220 40"/><path class="il-grass" d="M20 66C90 66 140 50 220 30L220 8C150 22 90 36 20 40Z"/><path class="il-acc" style="stroke-width:3" d="M20 40C90 36 150 22 220 8"/><rect class="il-pt" x="96" y="29" width="8" height="8"/>`)],
+  fill:['Click an enclosed area to paint it with grass, gravel, tarmac or sand. It stops at track, barriers and walls.',
+    IL(`<rect class="il-grass" x="0" y="0" width="240" height="96"/><path class="il-gravel" d="M60 60C90 30 160 24 190 40L190 70C150 62 100 70 60 80Z"/><path class="il-road" style="stroke-width:10" d="M20 86C60 76 100 70 150 72S210 78 230 76"/><path class="il-acc" style="stroke-width:3" d="M60 30C110 14 170 12 200 20"/><path d="M132 44l8-8 8 8-8 8z" fill="var(--ink)"/>`)],
+  measure:['Drag to measure a distance. It snaps to points; Shift locks to 45°.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M20 70C80 20 160 20 220 70"/><path class="il-acc" d="M60 44L180 44"/><path class="il-acc" d="M60 38v12M180 38v12"/><text class="il-txt" x="104" y="36">214 m</text>`)],
+  hand:['Drag to move around the map. Scroll or pinch to zoom. Hold Space with any tool for the same.',
+    IL(`<path class="il-road" style="stroke-width:3" d="M30 60C70 20 150 20 190 60"/><path class="il-thin" d="M120 70v-30M106 54l14-14 14 14M100 70h40" style="stroke:var(--muted)"/>`)]
+};
+(function(){
+  const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','tooltip');tip.id='tipBox';document.body.appendChild(tip);
+  let cur=null,timer=null,shownAt=0;
+  const SEL='[data-tip],[title],.tb[data-tool],[data-pick]';
+  function content(el){
+    const t=el.dataset.tool||el.dataset.pick;
+    if(t&&TOOLDEF[t]&&TOOL_CARDS[t]){const d=TOOLDEF[t],c=TOOL_CARDS[t];return {card:true,html:`<span class="cv">${c[1]}</span><span class="cb" style="display:block"><span class="ch">${esc(d[0])}<kbd>${d[2]}</kbd></span><p>${esc(c[0])}</p></span>`};}
+    if(el.hasAttribute('title')){const v=el.getAttribute('title');el.removeAttribute('title');if(v) el.dataset.tip=v;}
+    const v=el.dataset.tip;return v?{card:false,html:esc(v)}:null;
+  }
+  function place(el,card){
+    const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,inFly=!!el.closest('.fly');
+    let x,y;
+    if(inFly){x=r.right+8;y=r.top;}
+    else{x=r.left+r.width/2-w/2;y=r.bottom+8;if(y+h>innerHeight-8) y=r.top-h-8;}
+    x=Math.max(8,Math.min(innerWidth-w-8,x));y=Math.max(8,Math.min(innerHeight-h-8,y));
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  }
+  function show(el){
+    const c=content(el);if(!c){hide();return;}
+    cur=el;tip.className='tip'+(c.card?' card':'');tip.innerHTML=c.html;place(el,c.card);
+    requestAnimationFrame(()=>tip.classList.add('on'));shownAt=Date.now();
+    el.setAttribute('aria-describedby','tipBox');
+  }
+  function hide(){clearTimeout(timer);if(cur) cur.removeAttribute('aria-describedby');cur=null;tip.classList.remove('on');}
+  function want(el,delay){
+    clearTimeout(timer);
+    if(el.hasAttribute('title')){const v=el.getAttribute('title');el.removeAttribute('title');if(v) el.dataset.tip=v;}
+    const warm=tip.classList.contains('on')||Date.now()-shownAt<400;
+    timer=setTimeout(()=>show(el),warm?0:delay);
+  }
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest(SEL);
+    if(el===cur) return;
+    if(!el){if(cur||timer){clearTimeout(timer);hide();}return;}
+    want(el,el.matches('.tb[data-tool],[data-pick]')?450:350);
+  });
+  document.addEventListener('pointerout',e=>{const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(SEL);if(!to){clearTimeout(timer);if(cur) hide();}});
+  document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest(SEL);if(el&&el.matches(':focus-visible')) want(el,200);else hide();});
+  document.addEventListener('focusout',()=>hide());
+  document.addEventListener('pointerdown',()=>hide(),true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') hide();},true);
+  window.addEventListener('scroll',hide,true);
+  /* tool names appear when the pointer comes near the toolbar */
+  const tb=document.querySelector('.toolbar');
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch') return;
+    const top=tb.getBoundingClientRect().top,near=e.clientY<top+60+40&&!document.body.classList.contains('lblon')&&!state.drag;
+    if(near!==tb.classList.contains('near')) tb.classList.toggle('near',near);
+  });
+  document.addEventListener('pointerleave',()=>tb.classList.remove('near'));
+})();
 /* menus: Tracks and Download */
 function openMenu(id,btn){
   const m=$(id),open=m.hidden;closeMenus();if(!open) return;
@@ -3052,11 +3239,11 @@ $('panelBtn').addEventListener('click',()=>togglePanel());
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
 try{if(localStorage.getItem('circuit.panel')==='0') togglePanel(false);}catch(_){}
 /* view settings */
-function syncView(){const r=state.doc.race||{};$('vNum').checked=r.numbers!==false;$('vNames').checked=r.names_on!==false;$('vArrow').checked=r.arrows!==false;$('vSnap').checked=state.snap;$('vGround').checked=r.ground==='grass';}
+function syncView(){const r=state.doc.race||{};$('vNum').checked=r.numbers!==false;$('vNames').checked=r.names_on!==false;$('vArrow').checked=r.arrows!==false;$('vSnap').checked=state.snap;$('vLabels').checked=state.labelsAlways;}
 $('viewSect').addEventListener('change',e=>{
   const r=state.doc.race,id=e.target.id; if(!r) return;
   if(id==='vSnap'){state.snap=e.target.checked;$('snapBtn').setAttribute('aria-pressed',String(state.snap));return;}
-  if(id==='vNum') r.numbers=e.target.checked; else if(id==='vNames') r.names_on=e.target.checked; else if(id==='vArrow') r.arrows=e.target.checked; else if(id==='vGround') r.ground=e.target.checked?'grass':'none';
+  if(id==='vNum') r.numbers=e.target.checked; else if(id==='vNames') r.names_on=e.target.checked; else if(id==='vArrow') r.arrows=e.target.checked; else if(id==='vLabels'){state.labelsAlways=e.target.checked;try{localStorage.setItem('circuit.labels',state.labelsAlways?'1':'0');}catch(_){}document.body.classList.toggle('lblon',state.labelsAlways);return;}
   commit();render();
 });
 $('undoBtn').addEventListener('click',undo);
@@ -3271,7 +3458,7 @@ async function buildTrackPack(){
   if(state.dirty) commit();
   const R=state.race,r=state.doc.race,doc=state.doc;
   if(!R||!R.closed){toast('Make a closed loop the race track first.');return null;}
-  if(!r.start){toast('Place the start line first, in the Race section.');return null;}
+  if(!r.start){toast('Place the start line first, in Race setup.');return null;}
   const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,P=q=>[r2(q[0]),r2(q[1])];
   const zAt=sv=>R.zAt?r2(R.zAt(sv)):0;
   const L=R.L,centre=[];
@@ -3303,7 +3490,7 @@ async function buildTrackPack(){
     sectors:(R.sectors||[]).map(sv=>r2(R.dOf(sv))).sort((a,b)=>a-b),
     turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,
     whiteLines:r.lines.on?{width:r.lines.width,left:edgeLinePts(R,'L',r.lines.width).map(P),right:edgeLinePts(R,'R',r.lines.width).map(P)}:null,
-    ground:r.ground==='grass'?{default:'grass',nearBuildings:'grass',rule:'Grass everywhere you have not filled'}:{default:'grass',nearBuildings:'pavement',rule:'Unfilled ground is grass in the open and pavement within 8 m of a building'},
+    ground:r.ground&&r.ground!=='auto'?{default:r.ground,nearBuildings:r.ground,rule:'Unfilled ground is '+r.ground+' everywhere'}:{default:'grass',nearBuildings:'pavement',rule:'Unfilled ground is grass in the open and pavement within 8 m of a building'},
     barriers:R.barriers.map(B=>{const g=barGeo(R,B);return {side:B.side==='L'?'left':'right',type:B.type==='concrete'?'concrete wall with debris fence':B.type,tyreWall:B.tyres,surface:B.surface,from:r2(B.d0%R.L),to:r2(B.d1%R.L),offsets:B.keys.map(k=>({d:r2(k.d%R.L),off:r2(k.off)})),line:g.line.map(P),tyreLine:B.tyres?g.tyre.map(P):null,runoff:g.poly.map(P)};}),
     widthKeyframes:(r.widths||[]).map(k=>({distance:r2(R.dOf(lineProject(R.line,k.pt).s)),left:k.l,right:k.r,blend:k.ease})),
     reference:ref?{attribution:ref.attribution||'',layers:ref.layers.map(l=>({id:l.id,name:l.name,limit:l.limit,polys:l.polys,lines:l.lines})),terrain:ref.terrain||null}:null};
@@ -3468,6 +3655,8 @@ function renderRealPanel(R){
   for(const [id,k] of [['ckR','minR'],['ckW','minW'],['ckG','maxGrad']]){const el=$(id);if(document.activeElement!==el) el.value=c[k];}
   $('ckG').disabled=!R.prof;
   const list=computeChecks(R);
+  state.chkN=list.length;
+  cs.hidden=!list.length;
   $('chkCount').textContent=list.length?list.length+' to look at':'All clear';
   const html=list.length?list.slice(0,60).map((q,i)=>`<button class="ckrow" data-ckgo="${i}"><span class="ck"></span><span class="ix">${fmtLen(q.d0)}</span><span>${esc(q.txt)}</span></button>`).join('')+(list.length>60?`<p class="ckok">And ${list.length-60} more.</p>`:''):`<p class="ckok">${state.ref&&state.ref.data?'No clashes with buildings, and':'All'} widths, radii${R.prof?' and gradients':''} are within your limits.</p>`;
   const cl=$('chkList');if(cl._h!==html){cl.innerHTML=html;cl._h=html;}
@@ -3756,6 +3945,8 @@ function initLocalLib(){
   }catch(_){}
   if(!doc){doc=exampleDoc();}
   state.doc=doc; syncDocInputs(); resetHistory(); loadRefFor(doc);
+  try{state.labelsAlways=localStorage.getItem('circuit.labels')==='1';}catch(_){}
+  document.body.classList.toggle('lblon',state.labelsAlways);
   renderTools(); renderSecs(); setTool('pen');
   if(doc.paths.length===1) state.sel={path:doc.paths[0].id,nodes:new Set(),piece:null};
   requestAnimationFrame(()=>{fit();});

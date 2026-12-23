@@ -33,6 +33,8 @@ SURFACES_EXTRA = {     # added to the pack's surfaces.ini
                    BLACK_FLAG_TIME=0, SIN_HEIGHT=0, SIN_LENGTH=0, IS_PITLANE=0, VIBRATION_GAIN=0, VIBRATION_LENGTH=0),
     'GRAVEL': dict(FRICTION=0.6, DAMPING=0.3, WAV='sand.wav', WAV_PITCH=0, FF_EFFECT='NULL', DIRT_ADDITIVE=1, IS_VALID_TRACK=0,
                    BLACK_FLAG_TIME=0, SIN_HEIGHT=0.04, SIN_LENGTH=0.4, IS_PITLANE=0, VIBRATION_GAIN=0, VIBRATION_LENGTH=0),
+    'SAND': dict(FRICTION=0.55, DAMPING=0.4, WAV='sand.wav', WAV_PITCH=0, FF_EFFECT='NULL', DIRT_ADDITIVE=1, IS_VALID_TRACK=0,
+                 BLACK_FLAG_TIME=0, SIN_HEIGHT=0.05, SIN_LENGTH=0.5, IS_PITLANE=0, VIBRATION_GAIN=0, VIBRATION_LENGTH=0),
 }
 FBX = False
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -364,7 +366,12 @@ def build(T, root, out, folder):
             if Fs: add('1WALL_GARAGE', np.array(Vs), Fs, ('box', 4.0), 'garage')
 
     # surfaces drawn in the builder (tarmac, gravel, sand) and coloured barrier run-off
-    SK = {'tarmac': ('TARMAC', 'tarmac'), 'gravel': ('GRAVEL', 'gravel'), 'sand': ('SAND', 'gravel'), 'grass': None}
+    # the default ground (Surroundings > Default ground in the builder); 'auto' and old packs are grass
+    GDEF = (T.get('ground') or {}).get('default', 'grass')
+    if GDEF not in ('grass', 'gravel', 'tarmac', 'sand'): GDEF = 'grass'
+    SK = {'tarmac': ('TARMAC', 'tarmac'), 'gravel': ('GRAVEL', 'gravel'), 'sand': ('SAND', 'gravel'),
+          'grass': ('GRASS', 'grass') if GDEF != 'grass' else None}
+    SK[GDEF] = None   # same as the ground underneath: nothing to add
     sn = {}
     def surf(poly, kind):
         m = SK.get(kind)
@@ -422,7 +429,10 @@ def build(T, root, out, folder):
                 for i in range(i0, i1):
                     if max(W[j, i], W[j, i + 1], W[j + 1, i], W[j + 1, i + 1]) < -0.5: continue   # wholly under road
                     F.append((vid(j, i), vid(j + 1, i), vid(j + 1, i + 1), vid(j, i + 1)))
-            if F: gk += 1; add(f'{gk}GRASS', np.array(V), F, ('planar', 8.0), 'grass')
+            if F:
+                gk += 1
+                if GDEF == 'grass': add(f'{gk}GRASS', np.array(V), F, ('planar', 8.0), 'grass')
+                else: key, mat = {'tarmac': ('TARMAC', 'tarmac'), 'gravel': ('GRAVEL', 'gravel'), 'sand': ('SAND', 'gravel')}[GDEF]; add(f'{1000 + gk}{key}', np.array(V), F, ('planar', 8.0), mat)
 
     # AC markers
     E = []
