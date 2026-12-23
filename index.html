@@ -61,9 +61,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .tools{display:flex;gap:2px}
 .setupb{gap:8px;padding:0 12px;border:1px solid var(--line);font-weight:600;margin-left:4px}
 .setupb .fillcol{fill:none}
-.setupb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.setupb{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.setupb.todo{background:var(--accent);border-color:var(--accent);color:#fff}
 .setupb[aria-pressed="true"] .fillcol{fill:currentColor}
-.setupb:hover{border-color:var(--ink)}
+.setupb:hover{opacity:.9}
 .lblhide{display:none;position:absolute;bottom:5px;z-index:3;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap;cursor:pointer}
 .lblhide input{margin:0;width:13px;height:13px}
 .toolbar.near .lblhide{display:flex}
@@ -77,7 +78,7 @@ body.nopanel .rail{display:flex}
 .tb.export.notready{background:transparent;color:var(--ink);border:1px solid var(--line);height:40px}
 .tb.export.notready:hover{background:var(--hover);border-color:var(--ink)}
 .tb.export.notready .dldot{border-color:var(--bg)}
-.dldot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--ink)}
+.dldot{position:absolute;top:-5px;right:-5px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--ink)}
 .mi .gate{display:block;font-size:12px;font-weight:600;color:#1f7a3a;margin-top:2px}
 .mi .gate.bad{color:var(--accent)}
 .gatebox{border:2px solid var(--accent);padding:10px 12px;margin:4px 0 12px;display:flex;flex-direction:column;gap:4px}
@@ -85,10 +86,18 @@ body.nopanel .rail{display:flex}
 .linkb{align-self:flex-start;border:0;background:none;padding:2px 0;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
 body.lblon .toolbar:hover .lblhide{display:flex}
 .sect.sethead{display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:24px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(780px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;color:var(--ink)}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:18px;font-weight:800}
+.mbody{overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;padding:6px 20px 20px}
+.mcol{min-width:0;display:flex;flex-direction:column;gap:6px}
+.mcol>.sect,.mcol>.segs{padding:12px 0 6px;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.mbody{grid-template-columns:1fr}}
 .st1{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tright{display:flex;gap:2px;position:sticky;right:0;margin-left:auto;padding-left:6px;background:var(--bg);z-index:2}
 @media (max-width:1620px){ #zoomOut,#zoomIn{display:none} }
-@media (max-width:1500px){ .tb.export>span{display:none} .tb.export{padding:0 14px} }
 @media (max-width:1400px){ #zoomLbl{display:none} .tgrp .tb{padding:0 7px;min-width:40px} }
 @media (max-width:1100px){ .setupb span{display:none} .setupb{padding:0 10px} }
 .tgrp .tb .key{display:none}
@@ -398,9 +407,10 @@ body.nopanel .panel{display:none}
 .lrow .del:hover{color:var(--accent)}
 .lrow .del.arm{color:var(--on-accent);background:var(--accent)}
 .lib-foot{padding:10px 14px;font-size:12px;color:var(--muted)}
-.lib-files{display:flex;gap:8px;padding:12px 14px 0}
-.lib-files{flex-wrap:wrap}
-.lib-files .btn{flex:1}
+.lib-files{display:flex;flex-direction:column;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+.lib-files .btn{width:100%}
+.setmi{border-top:1px solid var(--line)!important;border-bottom:0!important}
+.setmi:hover{background:var(--hover)}
 .panel>*{flex-shrink:0}
 
 .toast .tact{margin-left:12px;font:inherit;font-weight:600;color:inherit;background:transparent;border:1px solid currentColor;padding:2px 10px;cursor:pointer}
@@ -421,6 +431,8 @@ body.nopanel .panel{display:none}
 <div class="app">
   <div class="work">
     <nav class="toolbar" aria-label="Tools">
+      <button class="tb menub filebtn" id="libBtn" data-menu="lib" aria-expanded="false" aria-haspopup="true">File<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <div class="sep"></div>
       <button class="tb icon" id="undoBtn" aria-label="Undo (Ctrl+Z)" title="Undo  Ctrl+Z">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>
       </button>
@@ -434,11 +446,8 @@ body.nopanel .panel{display:none}
       <button class="tb icon" id="zoomOut" aria-label="Zoom out" title="Zoom out  −"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
       <span class="zoom" id="zoomLbl" aria-live="polite">100%</span>
       <button class="tb icon" id="zoomIn" aria-label="Zoom in" title="Zoom in  +"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
-      <button class="tb" id="fitBtn" title="Fit to track  Ctrl+0"><span>Fit</span></button>
-      <button class="tb menub" id="libBtn" data-menu="lib" aria-expanded="false" aria-haspopup="true">Tracks<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
       <button class="tb export" id="dlBtn" data-menu="dlMenu" aria-expanded="false" aria-haspopup="true" aria-label="Download" data-tip="Download: project file, drawing or Track Pack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg><span>Download</span><i class="dldot" id="dlDot" hidden></i></button>
       <div class="tright">
-      <button class="tb icon" id="setBtn" aria-label="Settings and track info" data-tip="Settings and track info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
       <button class="tb setupb" id="panelBtn" aria-expanded="true" aria-controls="panel" aria-pressed="true" data-tip="Hide Track setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16"></rect><path d="M14 4v16"></path><path class="fillcol" d="M14 4h7v16h-7z" stroke="none"></path></svg><span>Track setup</span></button>
       </div>
     </nav>
@@ -451,6 +460,7 @@ body.nopanel .panel{display:none}
       <div class="status">
         <span class="mono" id="coords">x 0.0 m · y 0.0 m</span>
         <button class="snap" id="snapBtn" aria-pressed="false">Snap to grid</button>
+        <button class="snap" id="fitBtn" data-tip="Ctrl+0">Fit track to view</button>
         <span class="hint" id="hint"></span>
       </div>
     </div>
@@ -460,7 +470,7 @@ body.nopanel .panel{display:none}
   <aside class="panel" id="panel" aria-label="Circuit">
     <div class="summary">
       <input class="name" id="trackName" value="Untitled circuit" aria-label="Track name" spellcheck="false">
-      <button class="sumline" id="sumLine" data-tip="Track info and settings"><span class="lap" id="lap">0.000<small> km</small></span><span class="sub" id="lapSub"></span></button>
+      <button class="sumline" id="sumLine" data-tip="Track info and settings (also in File)"><span class="lap" id="lap">0.000<small> km</small></span><span class="sub" id="lapSub"></span></button>
     </div>
 
     <div class="secs" role="tablist" aria-label="Panel sections" id="secs">
@@ -472,8 +482,39 @@ body.nopanel .panel{display:none}
       <label class="check"><input type="checkbox" id="lockIn"> Lock the track and pit lane</label>
     </div>
 
-    <div class="sect sethead" data-in="settings"><h3 class="st1">Settings and track info</h3><button class="btn" id="setDone">Done</button></div>
-    <div class="sect" id="viewSect" data-in="settings">
+    <div class="ctx" id="ctx"></div>
+
+
+
+
+    <div class="sect" id="chkSect" data-in="ready" hidden>
+      <div class="refrow"><b>Things to look at</b><span class="src" id="chkCount"></span></div>
+      <div id="chkList"></div>
+    </div>
+
+
+
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </aside>
+</div>
+<div class="menu lib" id="lib" hidden>
+  <div class="lib-files"><button class="btn solid" id="newBtn">New track</button><button class="btn" id="openFileBtn">Open file</button></div>
+  <div class="lib-head"><h3>Your tracks</h3></div>
+  <div class="lib-list" id="libList"></div>
+  <div class="lib-foot" id="libFoot"></div>
+  <button class="mi setmi" id="setOpen"><b>Settings and track info</b><span>Theme, tool names, elevation, turn names, check limits</span></button>
+</div>
+<div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
+  <button class="mi" role="menuitem" data-dl="json"><b>Project file</b><span>.json · editable; open it here on any device</span></button>
+  <button class="mi" role="menuitem" data-dl="svg"><b>Drawing</b><span>.svg · to scale, 1 unit = 1 metre</span></button>
+  <button class="mi" role="menuitem" data-dl="pack"><b>Track Pack</b><span>.zip · everything for the Assetto Corsa build</span><span class="gate" id="packGate"></span></button>
+</div>
+<div class="modal" id="setDlg" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="mhead"><h2 id="setTitle">Settings and track info</h2><button class="btn" id="setClose">Close</button></div>
+    <div class="mbody">
+      <div class="mcol">
+    <div class="sect" id="viewSect">
       <h3>Appearance</h3>
       <div class="field"><span>Theme</span><div class="seg" role="group" aria-label="Theme"><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button><button data-theme-set="auto">Auto</button></div></div>
       <div class="field"><span>Tool names</span><div class="seg" role="group" aria-label="Show tool names"><button data-lbl="near">Near</button><button data-lbl="always">Always</button><button data-lbl="never">Never</button></div></div>
@@ -484,27 +525,8 @@ body.nopanel .panel{display:none}
       <label class="check"><input type="checkbox" id="vNames"> Turn names</label>
       <label class="check"><input type="checkbox" id="vArrow"> Direction arrow</label>
     </div>
-    <div class="ctx" id="ctx"></div>
-
-
-    <div class="sect" id="refSect" data-in="settings" hidden>
-            <div class="sect" id="refList"></div>
-      <p class="refnote" id="refNote"></p>
-    </div>
-
-    <div class="sect" id="elevSect" data-in="settings" hidden>
-      <div class="refrow"><b>Elevation</b><span class="src" id="elevRange"></span></div>
-      <svg id="elevSvg" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Elevation profile around the lap"></svg>
-      <div class="kv"><span>Climb per lap</span><span id="elevClimb"></span></div>
-      <div class="kv"><span>Steepest up · down</span><span id="elevGrad"></span></div>
-    </div>
-
-    <div class="sect" id="chkSect" data-in="ready" hidden>
-      <div class="refrow"><b>Things to look at</b><span class="src" id="chkCount"></span></div>
-      <div id="chkList"></div>
-    </div>
-
-    <div class="sect" data-in="settings">
+    <div class="sect" id="setDyn"></div>
+    <div class="sect">
       <div class="refrow"><b>Check limits</b></div>
       <div class="chkset">
         <label>Min radius<span class="in"><input class="num" id="ckR" type="number" min="0" max="500" step="1" data-ck="minR"> m</span></label>
@@ -512,25 +534,26 @@ body.nopanel .panel{display:none}
         <label>Max gradient<span class="in"><input class="num" id="ckG" type="number" min="0" max="50" step="0.5" data-ck="maxGrad"> %</span></label>
       </div>
     </div>
-
-    <div class="segs" data-in="settings">
+      </div>
+      <div class="mcol">
+    <div class="sect"><h3>Track info</h3><p class="lead" id="setInfo"></p></div>
+    <div class="sect" id="elevSect" hidden>
+      <div class="refrow"><b>Elevation</b><span class="src" id="elevRange"></span></div>
+      <svg id="elevSvg" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Elevation profile around the lap"></svg>
+      <div class="kv"><span>Climb per lap</span><span id="elevClimb"></span></div>
+      <div class="kv"><span>Steepest up · down</span><span id="elevGrad"></span></div>
+    </div>
+    <div class="segs">
       <div class="segs-head"><div class="tabs" role="group" aria-label="List"><button data-tab="segs" aria-pressed="true">Segments</button><button data-tab="turns" aria-pressed="false">Turns</button></div><span id="segsRight">Length</span></div>
       <div class="seglist" id="segList"></div>
     </div>
-
-    <input type="file" id="fileIn" accept=".json,application/json" hidden>
-  </aside>
-</div>
-<div class="menu lib" id="lib" hidden>
-  <div class="lib-head"><h3>Your tracks</h3><button class="btn" id="newBtn">New track</button></div>
-  <div class="lib-list" id="libList"></div>
-  <div class="lib-files"><button class="btn" id="openFileBtn">Open file</button></div>
-  <div class="lib-foot" id="libFoot"></div>
-</div>
-<div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
-  <button class="mi" role="menuitem" data-dl="json"><b>Project file</b><span>.json · editable; open it here on any device</span></button>
-  <button class="mi" role="menuitem" data-dl="svg"><b>Drawing</b><span>.svg · to scale, 1 unit = 1 metre</span></button>
-  <button class="mi" role="menuitem" data-dl="pack"><b>Track Pack</b><span>.zip · everything for the Assetto Corsa build</span><span class="gate" id="packGate"></span></button>
+    <div class="sect" id="refSect" hidden>
+            <div class="sect" id="refList"></div>
+      <p class="refnote" id="refNote"></p>
+    </div>
+      </div>
+    </div>
+  </div>
 </div>
 <div class="fly" id="fly" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -2608,6 +2631,7 @@ function renderPanel(){
   $('lapSub').textContent=parts.join(' · ');
   renderRealPanel(R);
   secStatus();
+  renderSetDyn();
   document.querySelectorAll('[data-tab]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.tab===state.listTab)));
   $('segsRight').textContent=state.listTab==='turns'?'Angle · R':'Length';
 
@@ -3122,13 +3146,12 @@ function setSection(sec){
 function renderSecs(){
   document.querySelectorAll('#secs [data-sec]').forEach(b=>{const on=b.dataset.sec===state.section;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
   document.querySelectorAll('[data-in]').forEach(el=>el.classList.toggle('secoff',!el.dataset.in.split(' ').includes(state.section)));
-  $('setBtn').setAttribute('aria-pressed',String(state.section==='settings'));
   secStatus();
 }
 /* one-line status under each section button */
 function secStatus(){
   const R=state.race,r=state.doc.race,set=(k,t,bad)=>{const el=$('ss-'+k);if(!el) return;if(el.textContent!==t) el.textContent=t;el.classList.toggle('bad',!!bad);};
-  if(!R||!r){$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
+  if(!R||!r){$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('panelBtn').classList.add('todo');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
   set('race',r.start?r.cars+' cars':'No start line',!r.start);
   set('kerbs',r.kerbs.on?R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'):'Hidden');
   const nb=r.barriers.on&&r.barriers.list?r.barriers.list.length:0;
@@ -3136,12 +3159,28 @@ function secStatus(){
   const bad=readyItems(true).filter(x=>x.st==='no').length;
   set('ready',bad?bad+' thing'+(bad===1?'':'s')+' to fix':'Ready to race',bad);
   const rd=document.querySelector('[data-rail="ready"] .rdot');if(rd) rd.hidden=!bad;
-  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
+  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
   if(!bad) state.dlGate=false;
 }
 $('secs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b) setSection(b.dataset.sec);});
-$('setBtn').addEventListener('click',()=>{const hidden=document.body.classList.contains('nopanel');if(hidden) togglePanel(true);if(state.section==='settings'&&!hidden) setSection(state.prevSec||'race'); else setSection('settings');});
-$('sumLine').addEventListener('click',()=>setSection('settings'));
+$('sumLine').addEventListener('click',()=>openSettings());
+function openSettings(){closeMenus();$('setDlg').hidden=false;state.setKey='';renderSetDyn();setTimeout(()=>$('setClose').focus(),0);}
+function closeSettings(){$('setDlg').hidden=true;}
+$('setClose').addEventListener('click',closeSettings);
+$('setOpen').addEventListener('click',openSettings);
+$('setDlg').addEventListener('click',e=>{if(e.target===$('setDlg')) closeSettings();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('setDlg').hidden){e.stopPropagation();closeSettings();}},true);
+function renderSetDyn(){
+  if($('setDlg').hidden) return;
+  $('setInfo').textContent=($('lap').textContent.replace(/\s+/g,' ')+' · '+$('lapSub').textContent).trim();
+  const r=state.doc.race,k=r?[r.lines.on].join():'none';
+  if(k!==state.setKey){state.setKey=k;$('setDyn').innerHTML=r?settingsHTML():'<p class="refnote">Track markings appear once a loop is the race track.</p>';}
+  if(r){setVal('lineW',r.lines.width);setVal('turnMin',r.turnMin);}
+}
+$('setDyn').addEventListener('change',e=>{const el=e.target,r=state.doc.race;if(!r) return;if(el.dataset.act==='linesOn'){r.lines.on=el.checked;commit();render();}});
+$('setDyn').addEventListener('input',e=>{const el=e.target,act=el.dataset.act,r=state.doc.race,v=parseFloat(el.value);if(!r||!isFinite(v)) return;
+  if(act==='lineW'){r.lines.width=clamp(v,0.05,0.6);markDirty();render();}
+  if(act==='turnMin'&&v>=1&&v<=90){r.turnMin=v;markDirty();render();}});
 $('secs').addEventListener('keydown',e=>{
   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return;
   const bs=[...document.querySelectorAll('#secs [data-sec]')],i=bs.findIndex(b=>b.dataset.sec===state.section),j=(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;
@@ -3280,13 +3319,12 @@ $('dlMenu').addEventListener('click',e=>{const b=e.target.closest('[data-dl]');i
 function togglePanel(show){
   const on=show!=null?show:document.body.classList.contains('nopanel');
   document.body.classList.toggle('nopanel',!on);
-  const b=$('panelBtn');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-pressed',String(on));b.dataset.tip=on?'Hide Track setup':'Show Track setup';
+  const b=$('panelBtn');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-pressed',String(on));b.dataset.tip=(on?'Hide':'Show')+' Track setup'+(b.classList.contains('todo')?' · something still needs sorting':'');
   try{localStorage.setItem('circuit.panel',on?'1':'0');}catch(_){}
   render();
 }
 $('panelBtn').addEventListener('click',()=>togglePanel());
-$('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;togglePanel(true);setSection(b.dataset.rail);});
-$('setDone').addEventListener('click',()=>setSection(state.prevSec&&state.prevSec!=='settings'?state.prevSec:'race'));
+$('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;if(b.dataset.rail==='settings'){openSettings();return;}togglePanel(true);setSection(b.dataset.rail);});
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
 try{if(localStorage.getItem('circuit.panel')==='0') togglePanel(false);}catch(_){}
 /* view settings */
@@ -3310,7 +3348,7 @@ function setLblMode(m,quiet){
   if(m!=='near') document.querySelector('.toolbar').classList.remove('near');
   $('lblHide').checked=false;syncAppearance();
 }
-$('lblHide').addEventListener('change',e=>{if(!e.target.checked) return;setLblMode('never');toast('Tool names hidden. Turn them back on in Settings (the gear, top right).');});
+$('lblHide').addEventListener('change',e=>{if(!e.target.checked) return;setLblMode('never');toast('Tool names hidden. Turn them back on in File → Settings.');});
 function setTheme(v){
   if(v==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',v);
   try{if(v==='auto') localStorage.removeItem('circuit.theme'); else localStorage.setItem('circuit.theme',v);}catch(_){}
