@@ -34,6 +34,8 @@ SURFACES_EXTRA = {     # added to the pack's surfaces.ini
     'GRAVEL': dict(FRICTION=0.6, DAMPING=0.3, WAV='sand.wav', WAV_PITCH=0, FF_EFFECT='NULL', DIRT_ADDITIVE=1, IS_VALID_TRACK=0,
                    BLACK_FLAG_TIME=0, SIN_HEIGHT=0.04, SIN_LENGTH=0.4, IS_PITLANE=0, VIBRATION_GAIN=0, VIBRATION_LENGTH=0),
 }
+FBX = False
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KERB_FIX = dict(VIBRATION_GAIN='0.3', VIBRATION_LENGTH='1.2')   # gentler kerb buzz on direct-drive wheels
 
 
@@ -483,9 +485,93 @@ def build(T, root, out, folder):
     outline_png(trk, os.path.join(tf, 'ui', 'outline.png'))
     if os.path.exists(os.path.join(root, 'map.png')): shutil.copy(os.path.join(root, 'map.png'), os.path.join(tf, 'ui', 'preview.png'))
 
-    mats = make_blender(objs, E, TX, src, folder)
-    write_persistence(os.path.join(src, folder + '.fbx.ini'), folder, mats, TX)
+    write_track_kn5(objs, E, tdir, os.path.join(tf, folder + '.kn5'))
+    if FBX:
+        mats = make_blender(objs, E, TX, src, folder)
+        write_persistence(os.path.join(src, folder + '.fbx.ini'), folder, mats, TX)
+    else:
+        shutil.rmtree(src, ignore_errors=True)
     return dict(objects=len(objs), empties=len(E), ai=ai_report, kerbs=kk, walls=wk, ground=gk)
+
+
+# ---------------------------------------------------------------- .kn5 straight from the geometry (no ksEditor)
+TEXFILE = {'road': 'asphalt.png', 'pit': 'pit.png', 'tarmac': 'tarmac.png', 'grass': 'grass.png', 'gravel': 'gravel.png',
+           'kerb': 'kerb.png', 'rumble': 'rumble.png', 'sausage': 'sausage.png', 'lines': 'white.png', 'tyres': 'tyres.png',
+           'concrete': 'concrete.png', 'garage': 'garage.png'}
+SOLID = ('tyres', 'concrete', 'garage')       # box-like objects: flat faces, cast shadows
+
+
+def ac_pt(V):
+    return np.stack([V[:, 0], V[:, 2], V[:, 1]], 1)          # pack (x, y south, z up) -> AC (x, up, z = y south)
+
+
+def marker_rotation(hd):
+    """same orientation the FBX route gives (checked against ksEditor-imported empties): Y up, Z along travel"""
+    a = hd + math.pi / 2
+    Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    Rx = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])          # 90 degrees about X
+    C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])            # Blender (x, y north, z) -> AC (x, z, -y)
+    return C @ (Rz @ Rx)          # local axes keep their labels: Y up, Z forward (as the FBX route gives)
+
+
+def write_track_kn5(objs, E, tdir, path):
+    from kn5 import Mesh, Marker, write_kn5
+    used = []
+    for _, _, _, _, mat in objs:
+        if mat not in used: used.append(mat)
+    texs = [(TEXFILE[m], open(os.path.join(tdir, TEXFILE[m]), 'rb').read()) for m in used]
+    mats = []
+    for m in used:
+        v = dict(MAT.get(m, MAT['default'])); v['ksEmissive'] = (0.0, 0.0, 0.0); v['ksAlphaRef'] = 0.0
+        mats.append(dict(name=m, shader='ksPerPixel', props=v, textures={'txDiffuse': TEXFILE[m]}))
+    meshes = []
+    for name, V, F, UVspec, mat in objs:
+        P = ac_pt(V)                                   # AC positions per original vertex
+        solid = mat in SOLID
+        kind = UVspec[0]
+        if kind == 'strip':
+            UVv = np.array([uv for pair in UVspec[1] for uv in pair], float)
+        elif kind == 'planar':
+            UVv = V[:, :2] / UVspec[1]
+        else:
+            UVv = None
+        tris = []                                      # (a, b, c, face id)
+        for fi, f in enumerate(F):
+            for k in range(1, len(f) - 1): tris.append((f[0], f[k], f[k + 1], fi))
+        tris = np.array(tris)
+        a, b, c = P[tris[:, 0]], P[tris[:, 1]], P[tris[:, 2]]
+        fn = np.cross(b - a, c - a)
+        if solid:      # outward: away from the middle of the wall section each face belongs to
+            sec = tris[:, :3] // 4
+            ref = np.array([P[4 * lo: 4 * lo + 8].mean(0) if 4 * lo + 8 <= len(P) else P[4 * lo:4 * lo + 4].mean(0)
+                            for lo in sec.min(1)])
+            out = (a + b + c) / 3 - ref
+            flip = (fn * out).sum(1) < 0
+        else:          # ground-like: face up
+            flip = fn[:, 1] < 0
+        tris[flip, 1], tris[flip, 2] = tris[flip, 2].copy(), tris[flip, 1].copy()
+        a, b, c = P[tris[:, 0]], P[tris[:, 1]], P[tris[:, 2]]
+        fn = np.cross(b - a, c - a); fl = np.linalg.norm(fn, axis=1, keepdims=True); keep = fl[:, 0] > 1e-10
+        tris = tris[keep]; fn = fn[keep] / fl[keep]
+        if solid:      # one vertex per corner, flat normals, box-mapped UVs
+            corners = tris[:, :3].ravel()
+            pos = P[corners]; nrm = np.repeat(fn, 3, 0)
+            ax = np.abs(nrm); sz = UVspec[1] if kind == 'box' else 2.0
+            uv = np.where((ax[:, 1] > 0.7)[:, None], pos[:, [0, 2]],
+                          np.where((ax[:, 0] > ax[:, 2])[:, None], pos[:, [2, 1]], pos[:, [0, 1]])) / sz
+            idx = np.arange(len(pos))
+        else:          # shared vertices, smooth normals
+            nrm = np.zeros_like(P)
+            for k in range(3): np.add.at(nrm, tris[:, k], fn)
+            nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+            pos = P; uv = UVv; idx = tris[:, :3].ravel()
+        uv = np.stack([uv[:, 0], -uv[:, 1]], 1)        # DirectX texture origin
+        meshes.append(Mesh(name, pos, nrm, uv, idx, used.index(mat), cast_shadows=solid))
+    markers = []
+    for name, x, y, z, hd in E:
+        R = marker_rotation(hd)
+        markers.append(Marker(name, [x, z, y], R))
+    write_kn5(path, texs, mats, meshes, markers)
 
 
 def fix_surfaces(txt):
@@ -595,7 +681,9 @@ def write_persistence(path, folder, mats, TX):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('pack'); ap.add_argument('out'); ap.add_argument('--folder')
+    ap.add_argument('--fbx', action='store_true', help='also write the FBX + ksEditor files')
     a = ap.parse_args()
+    FBX = a.fbx
     T, root = load_pack(a.pack)
     folder = a.folder or os.path.basename(root).replace('-', '_')
     rep = build(T, root, os.path.abspath(a.out), folder)

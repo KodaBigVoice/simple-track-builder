@@ -1,14 +1,14 @@
 # Track Pack → Assetto Corsa
 
-`build_ac.py` turns a Track Pack (the builder's **Download → Track Pack**) into everything ksEditor needs. That covers:
-- the FBX, its textures and a ksEditor settings file (`.fbx.ini`);
-- the track folder: AI lines, surfaces, map and UI.
+`build_ac.py` turns a Track Pack (the builder's **Download → Track Pack**) into a finished Assetto Corsa track folder, `.kn5` included. Drop the folder into `content/tracks`: there's no ksEditor step.
+
+`kn5.py` writes the `.kn5` directly (format version 5: textures, materials, then the node tree), and has an independent reader used to check the output. Add `--fbx` to also get the FBX, textures and ksEditor settings file for the old route.
 
 ```
 python build_ac.py whilton-mill-f1.zip out --folder whilton_mill_f1
 ```
 
-You need Blender's `bpy` module (Python 3.11) plus numpy, scipy, shapely, cvxpy (with CLARABEL) and Pillow:
+You need numpy, scipy, shapely, cvxpy (with CLARABEL) and Pillow. Blender's `bpy` module (Python 3.11) is only needed for `--fbx`:
 
 ```
 uv venv -p 3.11 bvenv && uv pip install -p bvenv/bin/python bpy numpy scipy shapely cvxpy clarabel pillow
@@ -31,4 +31,4 @@ uv venv -p 3.11 bvenv && uv pip install -p bvenv/bin/python bpy numpy scipy shap
 - **Materials:** every material is set to `ksPerPixel` with ksAmbient 0.5, the fix for tracks that looked too dark.
 - **Kerb feel:** vibration gain 0.3 and length 1.2.
 
-The one manual step is opening the FBX in ksEditor and choosing **Save Track (kn5)**.
+There are no manual steps. With `--fbx`, ksEditor can still be used instead.
