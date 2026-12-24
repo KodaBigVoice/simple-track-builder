@@ -3430,6 +3430,12 @@ async function refreshStatus(){
   const t=await ftToken();if(!t) return;
   try{const r=await fetch(ftURL('/status'),{headers:{Authorization:'Bearer '+t}});if(r.ok){ftStatus=await r.json();renderAcct();}}catch(_){}
 }
+/* the track's line, for the server's "is this still the same track?" check */
+function ftLine(){
+  const R=state.race;if(!R||!R.closed) return null;
+  const pts=[];for(let i=0;i<400;i++){const at=lineAt(R.line,R.sOf(i*R.L/400));pts.push([Math.round(at.pt[0]*100)/100,Math.round(at.pt[1]*100)/100]);}
+  const ref=state.ref&&state.ref.data;return {origin:ref&&ref.origin||null,pts};
+}
 /* what the Download menu says for the open track */
 async function checkThisTrack(){
   const el=$('acGate');if(!ftReady()||!el) return;
@@ -3441,11 +3447,12 @@ async function checkThisTrack(){
     if(!c||Date.now()-c.at>60e3){
       el.textContent='Checking…';
       const t=await ftToken();
-      try{const r=await fetch(ftURL('/check?key='+encodeURIComponent(k)+'&name='+encodeURIComponent(state.doc.name)),{headers:{Authorization:'Bearer '+t}});
+      try{const ln=ftLine()||{};const r=await fetch(ftURL('/check'),{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({key:k,name:state.doc.name,origin:ln.origin||null,pts:ln.pts||null})});
         ftChecked[k]={at:Date.now(),v:r.ok?await r.json():null};}catch(_){ftChecked[k]={at:Date.now(),v:null};}
     }
     const v=ftChecked[k].v;
     if(!v) txt='Couldn’t reach the build server';
+    else if(!v.allowed&&v.reason==='different_track'){txt='Looks like a different track ('+Math.round(v.score*100)+'% matches) · would need a new track';cls='bad';}
     else if(!v.allowed){txt='No tracks left'+(v.payments_enabled?' · buy more':' · more coming soon');cls='bad';}
     else txt=v.via==='unlocked'?'Unlocked · re-download free':v.via==='free'?'Uses your free track':'Uses 1 of your '+v.credits+' paid tracks';
   }
@@ -3543,6 +3550,34 @@ function showReady(j){
     <div class="row"><button class="btn solid" id="rpGo">Download ${esc(j.file)}</button></div>`;
   $('rpGo').onclick=()=>saveJob(j);$('rpX').onclick=()=>{P.hidden=true;};
 }
+/* re-download of an unlocked track that no longer looks like the same track */
+function showDifferent(j,e){
+  const P=$('readyPop'),pct=Math.round((e.score||0)*100),canNew=(e.free_left||0)+(e.credits||0)>0;
+  P.hidden=false;
+  P.innerHTML=`<div class="rp-h"><span class="nodot"></span><b>This looks like a different track</b><button class="pclose" id="rpX" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    <p>Only ${pct}% of ${esc(j.name)} still matches the track you unlocked. Re-downloads are free while at least half the lap matches: reshaping corners or a sector is fine, a new layout counts as a new track.</p>
+    <div class="row">${canNew?'<button class="btn solid" id="dfNew">Download it as a new track</button>':''}<button class="btn" id="dfAsk">It’s the same track</button></div>
+    ${canNew?'':'<p class="muted" style="font-size:12px">You don’t have a free or paid track left to use for a new one.</p>'}`;
+  $('rpX').onclick=()=>{P.hidden=true;};
+  if($('dfNew')) $('dfNew').onclick=()=>{
+    if(!confirm('Download '+j.name+' as a new track? This uses '+(e.free_left?'your free track':'one of your paid tracks')+'. The original stays unlocked.')) return;
+    P.hidden=true;state.doc.key='k'+uid().slice(1);commit();ftChecked={};downloadAC();
+  };
+  $('dfAsk').onclick=()=>{
+    P.innerHTML=`<div class="rp-h"><b>Tell us why it’s the same track</b><button class="pclose" id="rpX" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <p>For example: “I reworked the infield to fix the flow.” We’ll look at it and you’ll be able to download it again once it’s approved, usually within a day.</p>
+      <textarea id="dfMsg" rows="3" maxlength="1000" style="width:100%;font:inherit;padding:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink)"></textarea>
+      <div class="row"><button class="btn solid" id="dfSend">Send</button></div><span class="err" id="dfErr" style="color:var(--accent);font-size:13px"></span>`;
+    $('rpX').onclick=()=>{P.hidden=true;};$('dfMsg').focus();
+    $('dfSend').onclick=async()=>{
+      const m=$('dfMsg').value.trim();if(m.length<5){$('dfErr').textContent='Add a short note.';return;}
+      $('dfSend').disabled=true;
+      try{const {data,error}=await sb.rpc('submit_challenge',{p_key:j.key,p_message:m});if(error||!data) throw error||new Error('Try downloading again first, then send this.');
+        P.hidden=true;toast('Sent. You’ll be able to download it again once it’s approved.');}
+      catch(err){$('dfSend').disabled=false;$('dfErr').textContent=(err&&err.message)||'Couldn’t send that. Try again.';}
+    };
+  };
+}
 function showFailed(j,title,body){
   const P=$('readyPop');P.hidden=false;
   P.innerHTML=`<div class="rp-h"><span class="nodot"></span><b>${esc(title)}</b><button class="pclose" id="rpX" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><p>${body}</p>`;
@@ -3570,6 +3605,7 @@ async function downloadAC(){
     }
     const e=await r.json().catch(()=>({}));j.status='failed';
     if(r.status===401){j.msg='Signed out. Sign in and try again.';await sb.auth.signOut();showFailed(j,'Sign in again','Your sign-in expired. Sign in, then try the download again.');}
+    else if(r.status===409&&e.reason==='different_track'){j.msg='Looks like a different track';showDifferent(j,e);}
     else if(r.status===402){j.msg='No tracks left';showFailed(j,'No tracks left',e.payments_enabled?'Buy more tracks to download this one. Tracks you’ve already unlocked re-download free.':'You’ve used your free track. Buying more opens soon. Tracks you’ve already unlocked still re-download free.');}
     else{j.msg=e.message||'The build didn’t work. Nothing was charged.';showFailed(j,'That didn’t work',esc(j.msg));}
   }catch(_){j.status='failed';j.msg='Couldn’t reach the build server. Nothing was charged.';showFailed(j,'Couldn’t reach the build server','Check your connection and try again. Nothing was charged.');}
