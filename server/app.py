@@ -211,8 +211,9 @@ async def stripe_webhook(request: Request):
             args = {'p_user': s['client_reference_id'], 'p_credits': int(s['metadata']['credits']),
                     'p_session': s['id'], 'p_amount': s.get('amount_total')}
             async with httpx.AsyncClient(timeout=15) as c:
-                r = await c.post(f'{SUPABASE_URL}/rest/v1/rpc/add_credits', json=args,
-                                 headers={'apikey': SUPABASE_SERVICE_KEY, 'Authorization': f'Bearer {SUPABASE_SERVICE_KEY}'})
+                h = {'apikey': SUPABASE_SERVICE_KEY}
+                if SUPABASE_SERVICE_KEY.startswith('eyJ'): h['Authorization'] = f'Bearer {SUPABASE_SERVICE_KEY}'   # older JWT-style keys
+                r = await c.post(f'{SUPABASE_URL}/rest/v1/rpc/add_credits', json=args, headers=h)
             if r.status_code >= 400:
                 log.error('add_credits failed %s %s', r.status_code, r.text[:300]); fail(500, 'credit_failed', 'retry')
     return {'ok': True}

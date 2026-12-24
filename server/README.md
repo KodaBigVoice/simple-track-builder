@@ -17,8 +17,8 @@ download says it's coming soon and everything else works as before.
 4. Authentication → URL Configuration:
    - Site URL: `https://kodabigvoice.github.io/simple-track-builder/`
    - Redirect URLs: add `https://kodabigvoice.github.io/simple-track-builder/**`
-5. Project Settings → API: copy the **Project URL**, the **anon public** key and the **service_role** key.
-   The anon key is safe to put in the page. The service_role key is secret: it only goes into Render.
+5. Project Settings → API Keys: copy the **Project URL**, the **publishable** key (`sb_publishable_…`) and a **secret** key (`sb_secret_…`).
+   The publishable key is safe to put in the page and goes in `SUPABASE_ANON_KEY`. The secret key only goes into Render, as `SUPABASE_SERVICE_KEY`.
 6. Before the beta: Supabase's built-in email only sends a handful of sign-in emails an hour.
    Authentication → Emails → SMTP Settings: connect a sender such as Resend (free for 3,000 emails a month).
 
