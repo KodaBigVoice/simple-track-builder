@@ -3362,7 +3362,7 @@ const TOOL_CARDS={
 /* ---------------- accounts and the Assetto Corsa download ----------------
    Fill these in once the Supabase project and the Render server exist (see server/README.md).
    Until then the Assetto Corsa download says it isn't switched on yet. */
-const FT_CONFIG={supabaseUrl:'',supabaseAnonKey:'',server:''};
+const FT_CONFIG={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329',server:'https://fasttrack-export.onrender.com'};
 const FT=(()=>{let o={...FT_CONFIG};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
 const ftReady=()=>!!(FT.supabaseUrl&&FT.supabaseAnonKey&&FT.server);
 let sb=null,sbLoading=null,ftUser=null,ftStatus=null;
