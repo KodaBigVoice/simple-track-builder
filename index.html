@@ -242,7 +242,45 @@ body.nopanel .panel{display:none}
 
 /* stage */
 .stage-wrap{flex:1 1 auto;min-height:0;position:relative;background:var(--canvas);overflow:hidden}
-#refStage,#refTop{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#mapStage,#refStage,#refTop{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.mapon .empty{background:color-mix(in srgb,var(--panel) 88%,transparent);padding:14px 18px}
+.mapbtn{position:absolute;left:14px;top:14px;z-index:5;height:36px;display:flex;align-items:center;gap:7px;padding:0 12px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
+.mapbtn.on{background:var(--ink);color:var(--bg)}
+.mappop{position:absolute;left:14px;top:58px;z-index:6;width:300px;max-height:calc(100% - 110px);overflow:auto;background:var(--panel);border:1px solid var(--ink);box-shadow:0 12px 30px rgba(0,0,0,.18);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.mappop h3{margin:6px 0 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mappop h3:first-child{margin-top:0}
+.mappop .lead{margin:0;font-size:13px}
+.mappop .seg.wide{display:grid;grid-template-columns:repeat(3,1fr)}
+.mprow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.mprow em{font-style:normal;color:var(--muted);font-size:12px}
+.mpl{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mpnote{margin:0;font-size:12px;color:var(--muted)}
+.mpbusy{margin:4px 0 0;font-size:13px;font-weight:600}
+.mpbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mpbtns .linkb{margin-right:10px}
+.mpbtns .btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.pgnav{display:flex;align-items:center;gap:6px;font-size:13px}
+.rng{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.rng input{width:140px}
+.check.sm{font-size:12px}
+.modebar{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;background:var(--ink);color:var(--bg);font-size:13px;max-width:calc(100% - 340px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.modebar[hidden]{display:none}
+.modebar .in{display:flex;align-items:center;gap:6px}
+.modebar .num{width:90px;height:28px;background:var(--bg);color:var(--ink);border:0;padding:0 8px}
+.modebar .btn{border-color:var(--bg);color:var(--bg)}
+.modebar .btn.solid{background:var(--bg);color:var(--ink)}
+.mapattr{position:absolute;right:10px;bottom:38px;z-index:3;font-size:10.5px;color:#333;background:rgba(255,255,255,.75);padding:1px 6px;pointer-events:none}
+.imgbox{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
+.imgh{fill:var(--panel);stroke:var(--accent);stroke-width:2}
+.calln{stroke:var(--accent);stroke-width:2}
+.calpt{fill:var(--accent);stroke:#fff;stroke-width:2}
+.locf{display:flex;gap:8px}
+.locf input{flex:1;height:40px;border:1px solid var(--ink);padding:0 12px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);min-width:0}
+.locf .btn{height:40px}
+.locres{display:flex;flex-direction:column;max-height:300px;overflow:auto}
+.locrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 4px;color:var(--ink);cursor:pointer}
+.locrow:hover{background:var(--hover)}
+.locrow b{font-size:14px}.locrow span{font-size:12px;color:var(--muted)}
 #refTop .ref-roads-halo{fill:none;stroke:var(--canvas);stroke-width:5px;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85}
 #refTop .ref-roads-bold{fill:none;stroke:var(--ref-road-bold);stroke-width:2px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #refStage .ref-buildings{fill:var(--ref-bld);stroke:var(--ref-bld-edge);stroke-width:1px;vector-effect:non-scaling-stroke}
@@ -536,9 +574,15 @@ body.nopanel .panel{display:none}
       </div>
     </nav>
     <div class="stage-wrap" id="stageWrap">
+      <svg id="mapStage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
       <svg id="refStage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
       <svg id="stage" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Track drawing canvas"></svg>
       <svg id="refTop" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <button class="mapbtn" id="mapBtn" aria-expanded="false" aria-controls="mapPop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
+      <div class="mappop" id="mapPop" hidden role="dialog" aria-label="Map and reference image"></div>
+      <div class="modebar" id="modeBar" hidden role="status"></div>
+      <div class="mapattr" id="mapAttr" hidden></div>
+      <input type="file" id="imgIn" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,image/bmp,image/heic,.pdf,application/pdf" hidden>
       <div class="empty" id="emptyMsg" hidden><strong>Start drawing</strong>Choose the Pen and click to place points. Drag as you click to make a curve. Click your first point to close the loop.</div>
       <div class="scalebar" aria-hidden="true"><div class="bar"><i id="sb1"></i><i id="sb2"></i></div><span id="sbLbl">200 m</span></div>
       <div class="status">
@@ -639,6 +683,17 @@ body.nopanel .panel{display:none}
       <p class="refnote" id="refNote"></p>
     </div>
       </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="locDlg" hidden>
+  <div class="mbox small" role="dialog" aria-modal="true" aria-labelledby="locTitle">
+    <div class="mhead"><h2 id="locTitle">Where is your track?</h2><button class="btn" id="locClose">Close</button></div>
+    <div class="mpad"><p id="locIntro"></p>
+      <form class="locf" id="locForm"><input id="locQ" type="search" placeholder="Circuit, town, postcode or coordinates" autocomplete="off" aria-label="Place to search for"><button class="btn solid" type="submit">Search</button></form>
+      <div class="locres" id="locRes"></div>
+      <button class="linkb" id="locSkip" type="button"></button>
+      <p class="muted">Search by OpenStreetMap Nominatim.</p>
     </div>
   </div>
 </div>
@@ -2431,7 +2486,7 @@ function draw(){
   const mod=(v,m)=>((v%m)+m)%m;
   let s=`<defs><pattern id="gmin" patternUnits="userSpaceOnUse" width="${a}" height="${a}" x="${mod(tx,a)}" y="${mod(ty,a)}"><path class="g1" d="M${a} 0H0V${a}"></path></pattern>`+
         `<pattern id="gmaj" patternUnits="userSpaceOnUse" width="${b}" height="${b}" x="${mod(tx,b)}" y="${mod(ty,b)}"><path class="g2" d="M${b} 0H0V${b}"></path></pattern></defs>`+
-        `<rect width="100%" height="100%" fill="url(#gmin)"></rect><rect width="100%" height="100%" fill="url(#gmaj)"></rect>`;
+        (mapOn()?'':`<rect width="100%" height="100%" fill="url(#gmin)"></rect><rect width="100%" height="100%" fill="url(#gmaj)"></rect>`);
   s+=`<g transform="matrix(${z} 0 0 ${z} ${tx} ${ty})">`;
   /* ground layers: grass everywhere (if chosen), surfaces, run-off, grandstands */
   if(rr.ground&&rr.ground!=='auto'){const gb=groundBox();if(gb) s+=`<rect class="sf sf-${rr.ground}" x="${gb[0]}" y="${gb[1]}" width="${gb[2]-gb[0]}" height="${gb[3]-gb[1]}" rx="40"></rect>`;}
@@ -2686,7 +2741,9 @@ function draw(){
       if(!rr.start&&hv&&hv.act==='raceStart'){const q=toS(hv.pt);s+=`<circle class="wdg on" cx="${q[0]}" cy="${q[1]}" r="5"></circle>`;}
     }
   }
+  s+=modeOverlay();
   stage.innerHTML=s;
+  updMap();
   const rg=refStage.firstElementChild; if(rg) rg.setAttribute('transform',`matrix(${z} 0 0 ${z} ${tx} ${ty})`);
   const rt=refTop.firstElementChild; if(rt) rt.setAttribute('transform',`matrix(${z} 0 0 ${z} ${tx} ${ty})`);
 
@@ -3424,7 +3481,7 @@ const TOOL_CARDS={
    Sign in once (account button, top right). Downloads build on the server in the background:
    the downloads list (arrow at the bottom of the side strip, or the chip in the corner) shows progress,
    and a pop-up says when one is ready to save. */
-const FT_CONFIG={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329',server:'https://fasttrack-export.onrender.com'};
+const FT_CONFIG={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329',server:'https://fasttrack-export.onrender.com',mapKey:''};
 const FT=(()=>{let o={...FT_CONFIG};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
 const ftReady=()=>!!(FT.supabaseUrl&&FT.supabaseAnonKey&&FT.server);
 const ftURL=p=>FT.server.replace(/\/$/,'')+p;
@@ -3693,6 +3750,7 @@ window.addEventListener('message',e=>{
 });
 /* ---------------- quick guide (first visit, and File > Show the quick guide) ---------------- */
 const GUIDE=[
+  {sel:'#mapBtn',t:'Start from a real place',b:'Map puts your track on a satellite map to trace over. You can also pin a circuit plan or sketch, and get real hills and buildings in one click.'},
   {sel:'.tb[data-tool="pen"]',t:'Draw your track',b:'Pick the Pen (P). Click to place corners, click and drag for curves, and click the first point to close the loop.'},
   {sel:'#secs [data-sec="race"]',panel:true,t:'Make it a race track',b:'Click your loop, then choose Make race track here in Race setup. Place the start line, grid and pit lane.'},
   {sel:'#panelBtn',t:'Work through Track setup',b:'This button stays red while something still needs sorting. Go through Race setup, Kerbs and Surroundings until it turns green.'},
@@ -4127,6 +4185,504 @@ function docFrom(o,id){
   return d;
 }
 
+/* ---------------- real-world map, location and pinned reference image ----------------
+   A track's location is the latitude and longitude of its (0,0) point, kept with its reference layers.
+   Map frame: x east, y south, metres, transverse Mercator around the origin (the same frame the tools use). */
+const mapStage=$('mapStage');
+const GEO_A=6378137,GEO_E2=0.00669437999014,RAD=Math.PI/180;
+function geoO(){const R=state.ref;return R&&R.docId===state.doc.id&&R.data&&R.data.origin||null;}
+function geoRad(lat){const s=Math.sin(lat*RAD),w=1-GEO_E2*s*s;return {N:GEO_A/Math.sqrt(w),M:GEO_A*(1-GEO_E2)/(w*Math.sqrt(w))};}
+function llToXY(lat,lon,o){
+  o=o||geoO();if(!o) return null;
+  const {M}=geoRad((lat+o.lat)/2),{N}=geoRad(lat),x=(lon-o.lon)*RAD*N*Math.cos(lat*RAD);
+  return [x,-((lat-o.lat)*RAD*M+x*x*Math.tan(lat*RAD)/(2*N))];
+}
+function xyToLL(x,y,o){
+  o=o||geoO();if(!o) return null;
+  let lat=o.lat-y/geoRad(o.lat).M/RAD,lon=o.lon;
+  for(let k=0;k<4;k++){lon=o.lon+x/(geoRad(lat).N*Math.cos(lat*RAD))/RAD;const p=llToXY(lat,lon,o);lat+=(p[1]-y)/geoRad(lat).M/RAD;}
+  return [lat,lon];
+}
+window.__ftGeo={llToXY,xyToLL};
+const lon2t=(lon,z)=>(lon+180)/360*2**z;
+const lat2t=(lat,z)=>{const r=lat*RAD;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z;};
+const t2lon=(x,z)=>x/2**z*360-180;
+const t2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return Math.atan(Math.sinh(n))/RAD;};
+const mapKey=()=>FT.mapKey||'';
+const MAPS={
+  satellite:{name:'Satellite',url:k=>k?`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${k}`:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,attr:k=>k?'© MapTiler © OpenStreetMap contributors':'Imagery © Esri, Maxar, Earthstar Geographics'},
+  streets:{name:'Streets',url:k=>k?`https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}.png?key=${k}`:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,attr:k=>k?'© MapTiler © OpenStreetMap contributors':'© OpenStreetMap contributors'}
+};
+function mapView(){
+  let v=null;try{v=JSON.parse(localStorage.getItem('circuit.map.'+state.doc.id)||'null');}catch(_){}
+  return {mode:v&&(v.mode in MAPS||v.mode==='off')?v.mode:'satellite',op:v&&isFinite(v.op)?clamp(+v.op,0.1,1):0.85};
+}
+function setMapView(p){const v={...mapView(),...p};try{localStorage.setItem('circuit.map.'+state.doc.id,JSON.stringify(v));}catch(_){}updMap();renderMapPop();render();}
+const mapOn=()=>!!geoO()&&mapView().mode!=='off';
+mapStage.innerHTML='<g><g class="tiles"><g class="old"></g><g class="cur"></g></g><g class="refimg"></g></g>';
+const mapG=mapStage.firstChild,tilesG=mapG.firstChild,oldG=tilesG.firstChild,curG=tilesG.lastChild,imgG=mapG.lastChild;
+const tileSt={z:-1,mode:'',key:'',cur:new Map(),oldT:0,oSig:''};
+const SVGNS='http://www.w3.org/2000/svg';
+function clearOld(){oldG.textContent='';clearTimeout(tileSt.oldT);}
+function updMap(){
+  const {z,tx,ty}=state.view,o=geoO(),mv=mapView();
+  mapG.setAttribute('transform',`matrix(${z} 0 0 ${z} ${tx} ${ty})`);
+  const on=!!o&&mv.mode!=='off';
+  tilesG.style.display=on?'':'none';tilesG.setAttribute('opacity',mv.op);
+  $('stageWrap').classList.toggle('mapon',on);
+  const at=$('mapAttr');at.hidden=!on;if(on) at.textContent=MAPS[mv.mode].attr(mapKey());
+  if(on) layoutTiles(o,mv);
+  renderImg();
+}
+function layoutTiles(o,mv){
+  const P=MAPS[mv.mode],k=mapKey(),r=stage.getBoundingClientRect(),z=state.view.z;
+  if(!r.width) return;
+  const oSig=o.lat+','+o.lon;
+  if(tileSt.mode!==mv.mode||tileSt.key!==k){curG.textContent='';clearOld();tileSt.cur.clear();tileSt.mode=mv.mode;tileSt.key=k;tileSt.z=-1;}
+  if(tileSt.oSig!==oSig){clearOld();tileSt.oSig=oSig;}
+  const ll=[[0,0],[r.width,0],[0,r.height],[r.width,r.height]].map(s=>xyToLL(...toW(s),o));
+  const latN=Math.min(85,Math.max(...ll.map(q=>q[0]))),latS=Math.max(-85,Math.min(...ll.map(q=>q[0]))),lonW=Math.min(...ll.map(q=>q[1])),lonE=Math.max(...ll.map(q=>q[1]));
+  let Z=clamp(Math.ceil(Math.log2(156543.034*Math.cos(o.lat*RAD)*z*(window.devicePixelRatio||1))-0.3),2,P.max),x0,x1,y0,y1;
+  for(;;){x0=Math.floor(lon2t(lonW,Z));x1=Math.floor(lon2t(lonE,Z));y0=Math.max(0,Math.floor(lat2t(latN,Z)));y1=Math.min(2**Z-1,Math.floor(lat2t(latS,Z)));if((x1-x0+1)*(y1-y0+1)<=90||Z<=2) break;Z--;}
+  if(Z!==tileSt.z){
+    clearOld();
+    for(const el of tileSt.cur.values()) if(el._ok) oldG.appendChild(el);
+    curG.textContent='';tileSt.cur.clear();tileSt.z=Z;
+    tileSt.oldT=setTimeout(clearOld,2500);
+  }
+  const want=new Set(),eps=0.6/z,n=2**Z;
+  const place=(el,X,Y,Zt)=>{
+    const lw=t2lon(X,Zt),le=t2lon(X+1,Zt),la=t2lat(Y,Zt),lb=t2lat(Y+1,Zt),lm=(la+lb)/2;
+    const pW=llToXY(lm,lw,o),pE=llToXY(lm,le,o),pN=llToXY(la,(lw+le)/2,o),pS=llToXY(lb,(lw+le)/2,o);
+    el.setAttribute('x',(pW[0]-eps).toFixed(2));el.setAttribute('y',(pN[1]-eps).toFixed(2));
+    el.setAttribute('width',(pE[0]-pW[0]+2*eps).toFixed(2));el.setAttribute('height',(pS[1]-pN[1]+2*eps).toFixed(2));
+  };
+  for(let Y=y0;Y<=y1;Y++) for(let X=x0;X<=x1;X++){
+    const key=X+'/'+Y;want.add(key);
+    let el=tileSt.cur.get(key);
+    if(!el){
+      el=document.createElementNS(SVGNS,'image');el.setAttribute('preserveAspectRatio','none');el._X=X;el._Y=Y;el._Z=Z;
+      el.addEventListener('load',()=>{el._ok=true;if([...tileSt.cur.values()].every(t=>t._ok||t._bad)) clearOld();});
+      el.addEventListener('error',()=>{el._bad=true;el.style.display='none';});
+      el.setAttribute('href',P.url(k).replace('{z}',Z).replace('{x}',((X%n)+n)%n).replace('{y}',Y));
+      tileSt.cur.set(key,el);curG.appendChild(el);
+    }
+    place(el,X,Y,Z);
+  }
+  for(const el of oldG.children) place(el,el._X,el._Y,el._Z);
+  if(tileSt.cur.size>160) for(const [key,el] of tileSt.cur) if(!want.has(key)){el.remove();tileSt.cur.delete(key);}
+}
+
+/* ---------------- changing the reference data ---------------- */
+function curRef(){const R=state.ref;return R&&R.docId===state.doc.id?R:null;}
+function realData(){const R=curRef();return !!(R&&R.data&&(R.data.terrain||R.data.layers.length));}
+function updRef(fn){
+  const R=curRef();
+  if(R&&R.missing){toast('This track’s map data isn’t stored in this browser. Open its project file first.');return false;}
+  const cur=R&&R.data,base=cur?{...cur,layers:cur.layers.slice()}:{origin:null,attribution:'',layers:[]};
+  fn(base);
+  const nref=cleanRef(base);
+  if(!nref){setRef(state.doc.id,null);refDel(state.doc.id);state.doc.hasRef=false;}
+  else{state.doc.hasRef=true;profCache.clear();setRef(state.doc.id,nref);refPut(state.doc.id,nref).then(ok=>{if(!ok) toast('This browser couldn’t store the map data, so download the project file to keep it.');});}
+  scheduleSave();updMap();renderMapPop();render();return true;
+}
+let refSaveT=0;
+function saveRefSoon(){clearTimeout(refSaveT);refSaveT=setTimeout(()=>{const R=curRef();if(R&&R.data){state.doc.hasRef=true;refPut(state.doc.id,R.data);scheduleSave();}},400);}
+function trackBox(margin){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const p of state.doc.paths) for(const q of pathPoly(p)){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}
+  if(!isFinite(x0)) return null;return [x0-margin,y0-margin,x1+margin,y1+margin];
+}
+function viewBox(){const r=stage.getBoundingClientRect(),a=toW([0,0]),b=toW([r.width,r.height]);return [a[0],a[1],b[0],b[1]];}
+/* area to fetch data for: the track and 400 m round it, or what's on screen; at most 6 km square */
+function dataBox(){
+  let b=trackBox(400)||viewBox(),cut=false;
+  const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,MAX=6000;
+  if(b[2]-b[0]>MAX){b[0]=cx-MAX/2;b[2]=cx+MAX/2;cut=true;}
+  if(b[3]-b[1]>MAX){b[1]=cy-MAX/2;b[3]=cy+MAX/2;cut=true;}
+  return {b,cut};
+}
+function llBox(b){const ll=[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]].map(q=>xyToLL(q[0],q[1]));return {S:Math.min(...ll.map(q=>q[0])),N:Math.max(...ll.map(q=>q[0])),W:Math.min(...ll.map(q=>q[1])),E:Math.max(...ll.map(q=>q[1]))};}
+
+/* ---------------- location: search and place ---------------- */
+let locFor='new';
+function openLoc(mode){
+  locFor=mode||'existing';
+  $('locTitle').textContent=locFor==='new'?'Where is your track?':'Put this track on the map';
+  $('locIntro').textContent=locFor==='new'?'Find the place to trace over a satellite map and get real hills and buildings. You can do this later from Map.':'Find the place, then drag the map until it lines up with your track.';
+  $('locSkip').textContent=locFor==='new'?'It’s a made-up track. Skip this':'Cancel';
+  $('locRes').innerHTML='';$('locQ').value='';$('locDlg').hidden=false;closeMenus();setTimeout(()=>$('locQ').focus(),30);
+}
+function closeLoc(){$('locDlg').hidden=true;}
+$('locClose').addEventListener('click',closeLoc);
+$('locSkip').addEventListener('click',closeLoc);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('locDlg').hidden){e.stopPropagation();closeLoc();}},true);
+let locHits=[];
+$('locForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('locQ').value.trim(),box=$('locRes');if(!q) return;
+  const m=q.match(/@?(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if(m&&Math.abs(+m[1])<=85&&Math.abs(+m[2])<=180&&!/[a-z]{3,}/i.test(q.replace(/https?:\/\/\S*/,s=>s.includes('@')?'':s).replace(m[0],''))){
+    locHits=[{lat:+m[1],lon:+m[2],name:(+m[1]).toFixed(5)+', '+(+m[2]).toFixed(5),sub:'Coordinates',bb:null}];
+  }else{
+    box.innerHTML='<p class="muted">Searching…</p>';
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q),{headers:{'Accept-Language':navigator.language||'en'}});
+      if(!r.ok) throw new Error(r.status);
+      const j=await r.json();
+      locHits=(Array.isArray(j)?j:[]).map(h=>{const parts=String(h.display_name||'').split(', ');return {lat:+h.lat,lon:+h.lon,name:parts.slice(0,2).join(', '),sub:parts.slice(2).join(', '),bb:Array.isArray(h.boundingbox)?h.boundingbox.map(Number):null};}).filter(h=>isFinite(h.lat)&&isFinite(h.lon));
+    }catch(_){box.innerHTML='<p class="err">The search didn’t work. Check your connection, or paste the coordinates instead (for example 52.0786, -1.0169).</p>';return;}
+  }
+  box.innerHTML=locHits.length?locHits.map((h,i)=>`<button class="locrow" data-hit="${i}"><b>${esc(h.name)}</b><span>${esc(h.sub)}</span></button>`).join(''):'<p class="muted">Nothing found. Try a town or road name, or paste coordinates.</p>';
+});
+$('locRes').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(b) placeAt(locHits[+b.dataset.hit]);});
+function placeAt(h){
+  if(!h) return;
+  const has=state.doc.paths.length>0,tb=has&&trackBox(0);
+  const target={lat:h.lat,lon:h.lon};
+  let origin=target;
+  if(tb){const c=[(tb[0]+tb[2])/2,(tb[1]+tb[3])/2],ll=xyToLL(-c[0],-c[1],target);origin={lat:+ll[0].toFixed(7),lon:+ll[1].toFixed(7)};}
+  if(!updRef(r=>{r.origin=origin;r.place=h.name;})) return;
+  closeLoc();
+  if(mapView().mode==='off') setMapView({mode:'satellite'});
+  const rr=stage.getBoundingClientRect();
+  if(tb){fit();setMode('mapmove');}
+  else{
+    let w=1500,hgt=1500;
+    if(h.bb&&h.bb.length===4){const a=llToXY(h.bb[0],h.bb[2]),b=llToXY(h.bb[1],h.bb[3]);w=clamp(Math.abs(b[0]-a[0]),400,20000);hgt=clamp(Math.abs(b[1]-a[1]),400,20000);}
+    const z=clamp(Math.min(rr.width/w,rr.height/hgt)*0.9,0.04,3);
+    state.view.z=z;state.view.tx=rr.width/2;state.view.ty=rr.height/2;render();
+    toast('Map placed at '+h.name+'. Trace over it with the Pen.');
+  }
+}
+
+/* ---------------- modes that take over the canvas ---------------- */
+state.mmode=null;
+function setMode(m){
+  state.mmode=m;state.mdrag=null;state.cal=m==='imgcal'?{pts:[]}:null;
+  const bar=$('modeBar');
+  if(!m){bar.hidden=true;stage.style.cursor='';render();renderMapPop();return;}
+  const msg={mapmove:'Drag the map until it lines up with your track. Scroll to zoom.',imgadj:'Drag the image to move it. Drag a corner to resize it and the round handle to rotate it.',imgcal:'Click two points on the image that you know the real distance between.'}[m];
+  bar.innerHTML=`<span id="modeMsg">${msg}</span><span id="modeExtra"></span><button class="btn sm solid" data-mode="done">Done</button>`;
+  bar.hidden=false;stage.style.cursor=m==='mapmove'?'grab':m==='imgcal'?'crosshair':'move';closeMapPop();render();
+}
+$('modeBar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]');if(!b) return;
+  if(b.dataset.mode==='done'){if(state.mmode==='mapmove'||state.mmode==='imgadj') saveRefSoon();setMode(null);}
+  if(b.dataset.mode==='cal'){
+    const v=parseFloat($('calLen').value),c=state.cal,im=refImage();
+    if(!(v>0)||!c||c.pts.length<2||!im){$('calLen').focus();return;}
+    const d=V.dist(c.pts[0],c.pts[1]);if(d<1e-6) return;
+    const f=v/d;im.mpp*=f;im.cx=c.pts[0][0]+(im.cx-c.pts[0][0])*f;im.cy=c.pts[0][1]+(im.cy-c.pts[0][1])*f;
+    saveRefSoon();setMode(null);toast('Scale set: the image is now '+niceM(im.w*im.mpp)+' across.');
+  }
+});
+$('modeBar').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='calLen'){e.preventDefault();$('modeBar').querySelector('[data-mode="cal"]').click();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.mmode&&$('locDlg').hidden){e.stopPropagation();saveRefSoon();setMode(null);}},true);
+const niceM=m=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';
+function refImage(){const R=curRef();return R&&R.data&&R.data.image||null;}
+function imgCorners(im){const c=Math.cos(im.rot*RAD),s=Math.sin(im.rot*RAD),hw=im.w*im.mpp/2,hh=im.h*im.mpp/2;return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([u,v])=>[im.cx+u*c-v*s,im.cy+u*s+v*c]);}
+function imgLocal(im,w){const c=Math.cos(im.rot*RAD),s=Math.sin(im.rot*RAD),dx=w[0]-im.cx,dy=w[1]-im.cy;return [(dx*c+dy*s)/im.mpp,(-dx*s+dy*c)/im.mpp];}
+function rotHandle(im){const cs=imgCorners(im).map(toS),top=V.lerp(cs[0],cs[1],0.5),mid=V.lerp(V.lerp(cs[0],cs[2],0.5),top,1),up=V.norm(V.sub(top,V.lerp(cs[3],cs[2],0.5)));return {base:top,pt:V.add(mid,V.mul(up,30))};}
+let imgEl=null;
+function renderImg(){
+  const im=refImage();
+  if(!im||im.show===false){imgG.style.display='none';return;}
+  imgG.style.display='';
+  if(!imgEl||imgEl._src!==im.src){imgG.textContent='';imgEl=document.createElementNS(SVGNS,'image');imgEl.setAttribute('preserveAspectRatio','none');imgEl.setAttribute('href',im.src);imgEl._src=im.src;imgG.appendChild(imgEl);}
+  imgEl.setAttribute('x',-im.w/2);imgEl.setAttribute('y',-im.h/2);imgEl.setAttribute('width',im.w);imgEl.setAttribute('height',im.h);
+  imgEl.setAttribute('transform',`translate(${im.cx} ${im.cy}) rotate(${im.rot}) scale(${im.mpp})`);
+  imgEl.setAttribute('opacity',im.op);
+}
+/* screen-space overlay drawn on top of the canvas while adjusting */
+function modeOverlay(){
+  const im=refImage();let s='';
+  if(state.mmode==='imgadj'&&im){
+    const cs=imgCorners(im).map(toS),h=rotHandle(im);
+    s+=`<path class="imgbox" d="M${cs.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}Z"></path><line class="imgbox" x1="${h.base[0]}" y1="${h.base[1]}" x2="${h.pt[0]}" y2="${h.pt[1]}"></line>`;
+    for(const q of cs) s+=`<rect class="imgh" x="${(q[0]-6).toFixed(1)}" y="${(q[1]-6).toFixed(1)}" width="12" height="12"></rect>`;
+    s+=`<circle class="imgh" cx="${h.pt[0].toFixed(1)}" cy="${h.pt[1].toFixed(1)}" r="7"></circle>`;
+  }
+  if(state.mmode==='imgcal'&&state.cal){
+    const P=state.cal.pts.map(toS),cur=state.cal.pts.length===1&&state.cursorS?state.cursorS:null;
+    if(P.length===2) s+=`<line class="calln" x1="${P[0][0]}" y1="${P[0][1]}" x2="${P[1][0]}" y2="${P[1][1]}"></line>`;
+    else if(cur) s+=`<line class="calln" x1="${P[0][0]}" y1="${P[0][1]}" x2="${cur[0]}" y2="${cur[1]}"></line>`;
+    for(const q of P) s+=`<circle class="calpt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="6"></circle>`;
+  }
+  return s;
+}
+stage.addEventListener('pointerdown',e=>{
+  if(!state.mmode||e.button!==0||state.space) return;
+  e.stopImmediatePropagation();e.preventDefault();closeMenus();
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  const sp=ptr(e),wp=toW(sp),im=refImage();
+  if(state.mmode==='mapmove'){state.mdrag={k:'map',sp0:sp,o0:{...geoO()}};stage.style.cursor='grabbing';return;}
+  if(state.mmode==='imgcal'){
+    const c=state.cal;if(c.pts.length>=2) c.pts=[];c.pts.push(wp);
+    if(c.pts.length===2){$('modeMsg').textContent='Real distance between the two points:';$('modeExtra').innerHTML='<span class="in"><input class="num" id="calLen" type="number" min="0.1" step="any"> m</span><button class="btn sm" data-mode="cal">Set scale</button>';setTimeout(()=>$('calLen').focus(),20);}
+    else{$('modeMsg').textContent='Now click the second point.';$('modeExtra').innerHTML='';}
+    render();return;
+  }
+  if(state.mmode==='imgadj'&&im){
+    const h=rotHandle(im),cs=imgCorners(im).map(toS);
+    if(V.dist(sp,h.pt)<=11){state.mdrag={k:'rot',a0:Math.atan2(wp[1]-im.cy,wp[0]-im.cx),r0:im.rot};return;}
+    const ci=cs.findIndex(q=>V.dist(sp,q)<=10);
+    if(ci>=0){state.mdrag={k:'scale',d0:V.dist(wp,[im.cx,im.cy]),m0:im.mpp};return;}
+    const l=imgLocal(im,wp);
+    if(Math.abs(l[0])<=im.w/2&&Math.abs(l[1])<=im.h/2) state.mdrag={k:'move',w0:wp,c0:[im.cx,im.cy]};
+  }
+},true);
+stage.addEventListener('pointermove',e=>{
+  if(!state.mmode) return;
+  const d=state.mdrag,sp=ptr(e);state.cursorS=sp;
+  if(!d){if(state.mmode==='imgcal'&&state.cal&&state.cal.pts.length===1) render();e.stopImmediatePropagation();return;}
+  e.stopImmediatePropagation();
+  const wp=toW(sp),im=refImage();
+  if(d.k==='map'){
+    const dx=(sp[0]-d.sp0[0])/state.view.z,dy=(sp[1]-d.sp0[1])/state.view.z,ll=xyToLL(-dx,-dy,d.o0),R=curRef();
+    if(R&&R.data){R.data.origin={lat:+ll[0].toFixed(7),lon:+ll[1].toFixed(7)};updMap();}
+    return;
+  }
+  if(!im) return;
+  if(d.k==='move'){im.cx=d.c0[0]+wp[0]-d.w0[0];im.cy=d.c0[1]+wp[1]-d.w0[1];}
+  if(d.k==='scale'){const r=V.dist(wp,[im.cx,im.cy]);if(r>0&&d.d0>0) im.mpp=d.m0*r/d.d0;}
+  if(d.k==='rot'){let a=d.r0+(Math.atan2(wp[1]-im.cy,wp[0]-im.cx)-d.a0)/RAD;if(e.shiftKey) a=Math.round(a/15)*15;im.rot=((a%360)+540)%360-180;}
+  renderImg();render();
+},true);
+const mUp=e=>{if(!state.mmode) return;e.stopImmediatePropagation();if(state.mdrag){state.mdrag=null;if(state.mmode==='mapmove') stage.style.cursor='grab';saveRefSoon();}};
+stage.addEventListener('pointerup',mUp,true);
+stage.addEventListener('pointercancel',mUp,true);
+
+/* ---------------- pinned reference image ---------------- */
+let pdfDoc=null,pdfName='';
+async function loadPdfjs(){
+  if(window.__pdfjs) return window.__pdfjs;
+  const V='4.10.38',lib=await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${V}/build/pdf.min.mjs`);
+  lib.GlobalWorkerOptions.workerSrc=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${V}/build/pdf.worker.min.mjs`;
+  return window.__pdfjs=lib;
+}
+function encodeCanvas(cv,alpha){
+  let u=cv.toDataURL('image/webp',0.9);
+  if(!u.startsWith('data:image/webp')) u=alpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',0.88);
+  if(u.length>14e6) u=cv.toDataURL('image/jpeg',0.8);
+  return u;
+}
+function fitCanvas(w,h,max){const f=Math.min(1,max/Math.max(w,h));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*f));cv.height=Math.max(1,Math.round(h*f));return cv;}
+async function pdfPage(n){
+  const page=await pdfDoc.getPage(n),v0=page.getViewport({scale:1}),sc=Math.min(4,4096/Math.max(v0.width,v0.height)),vp=page.getViewport({scale:sc});
+  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:g,viewport:vp}).promise;
+  return cv;
+}
+function pinImage(cv,name,alpha,keepPlace){
+  const src=encodeCanvas(cv,alpha),old=refImage(),r=stage.getBoundingClientRect(),c=toW([r.width/2,r.height/2]);
+  let im;
+  if(keepPlace&&old){const span=old.w*old.mpp;im={...old,src,w:cv.width,h:cv.height,mpp:span/cv.width,name};}
+  else im={src,w:cv.width,h:cv.height,cx:c[0],cy:c[1],mpp:(r.width*0.6/state.view.z)/cv.width,rot:0,op:0.6,lock:false,show:true,name};
+  if(updRef(rf=>{rf.image=im;})&&!keepPlace){setMode('imgadj');toast('Pinned. Move it into place, then use Set scale so it measures true.');}
+}
+$('imgIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f) return;
+  const name=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,80)||'Reference image',isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
+  state.mapBusy=isPdf?'Opening the PDF…':'Loading the image…';renderMapPop();
+  try{
+    if(isPdf){
+      const lib=await loadPdfjs();
+      pdfDoc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;pdfName=name;state.pdfPage=1;
+      pinImage(await pdfPage(1),name,false);
+      if(pdfDoc.numPages>1) toast('Pinned page 1 of '+pdfDoc.numPages+'. Pick another page from Map.');
+    }else{
+      const isSvg=/svg/i.test(f.type)||/\.svg$/i.test(f.name);
+      const url=URL.createObjectURL(f);
+      const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+      let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+      if(isSvg&&(!w||!h)){w=2000;h=2000;}
+      if(isSvg){const f2=4096/Math.max(w,h);w*=f2;h*=f2;}
+      const cv=fitCanvas(w,h,4096),g=cv.getContext('2d');g.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+      pdfDoc=null;
+      pinImage(cv,name,/png|svg|webp|gif/i.test(f.type)||isSvg);
+    }
+  }catch(err){toast(isPdf?'That PDF couldn’t be opened here.':'This browser can’t read that image. Save it as a JPG or PNG and try again.');}
+  state.mapBusy='';renderMapPop();
+});
+
+/* ---------------- one-click real elevation (Terrain Tiles on AWS, Terrarium encoding) ---------------- */
+const TERR_URL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+function loadTileData(url){
+  return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const cv=document.createElement('canvas');cv.width=i.width;cv.height=i.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);res({w:i.width,d:g.getImageData(0,0,i.width,i.height).data});}catch(e){rej(e);}};i.onerror=()=>rej(new Error('tile'));i.src=url;});
+}
+async function pool(items,n,fn){let k=0;const run=async()=>{while(k<items.length){const i=k++;await fn(items[i],i);}};await Promise.all(Array.from({length:Math.min(n,items.length)},run));}
+function encodeGrid(G){
+  let lo=Infinity,hi=-Infinity;for(const v of G.z) if(!isNaN(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  let unit=0.01;while(Math.max(Math.abs(lo),Math.abs(hi))/unit>32000) unit*=2;
+  const runs=[],bytes=new Uint8Array(G.z.length*2);let k=0;
+  for(let j=0;j<G.ny;j++){let i=0;while(i<G.nx){while(i<G.nx&&isNaN(G.z[j*G.nx+i])) i++;if(i>=G.nx) break;const i0=i;while(i<G.nx&&!isNaN(G.z[j*G.nx+i])){let v=Math.round(G.z[j*G.nx+i]/unit);if(v<0) v+=0x10000;bytes[k++]=v&255;bytes[k++]=(v>>8)&255;i++;}runs.push([j,i0,i-i0]);}}
+  let bin='';for(let i=0;i<k;i+=0x8000) bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(k,i+0x8000)));
+  return {unit,runs,data:btoa(bin),lo,hi};
+}
+async function getElevation(){
+  const o=geoO();if(!o){openLoc('existing');return;}
+  const R=curRef();
+  if(R&&R.data&&R.data.terrain&&!confirm('Replace this track’s current terrain with the public elevation data?')) return;
+  const {b,cut}=dataBox(),W=b[2]-b[0],H=b[3]-b[1];
+  const step=Math.max(4,Math.ceil(Math.sqrt(W*H/1.2e6))),nx=Math.ceil(W/step)+1,ny=Math.ceil(H/step)+1;
+  const bb=llBox(b);
+  let Z=clamp(Math.ceil(Math.log2(156543.034*Math.cos(o.lat*RAD)/step)),8,15),tx0,tx1,ty0,ty1;
+  for(;;){tx0=Math.floor(lon2t(bb.W,Z));tx1=Math.floor(lon2t(bb.E,Z));ty0=Math.floor(lat2t(bb.N,Z));ty1=Math.floor(lat2t(bb.S,Z));if((tx1-tx0+1)*(ty1-ty0+1)<=64||Z<=8) break;Z--;}
+  const list=[];for(let y=ty0;y<=ty1;y++) for(let x=tx0;x<=tx1;x++) list.push([x,y]);
+  const tiles=new Map();let done=0,fails=0;
+  state.mapBusy='Getting elevation… 0%';renderMapPop();
+  await pool(list,6,async([x,y])=>{
+    try{tiles.set(x+'/'+y,await loadTileData(TERR_URL.replace('{z}',Z).replace('{x}',x).replace('{y}',y)));}catch(_){fails++;}
+    done++;state.mapBusy='Getting elevation… '+Math.round(done/list.length*100)+'%';renderMapPop();
+  });
+  if(fails===list.length){state.mapBusy='';renderMapPop();toast('The elevation data couldn’t be downloaded. Check your connection and try again.');return;}
+  const pix=(px,py)=>{const X=Math.floor(px/256),Y=Math.floor(py/256),t=tiles.get(X+'/'+Y);if(!t) return NaN;const s=t.w/256,i=(Math.min(t.w-1,Math.floor((py-Y*256)*s))*t.w+Math.min(t.w-1,Math.floor((px-X*256)*s)))*4,d=t.d;return d[i]*256+d[i+1]+d[i+2]/256-32768;};
+  const hAt=(lat,lon)=>{
+    const px=lon2t(lon,Z)*256-0.5,py=lat2t(lat,Z)*256-0.5,i=Math.floor(px),j=Math.floor(py),u=px-i,v=py-j;
+    const a=pix(i,j),b2=pix(i+1,j),c=pix(i,j+1),d=pix(i+1,j+1);let sw=0,sz=0;
+    for(const [val,w] of [[a,(1-u)*(1-v)],[b2,u*(1-v)],[c,(1-u)*v],[d,u*v]]) if(!isNaN(val)){sw+=w;sz+=val*w;}
+    return sw>1e-6?sz/sw:NaN;
+  };
+  const G={x0:+b[0].toFixed(1),y0:+b[1].toFixed(1),step,nx,ny,z:new Float32Array(nx*ny)};
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){const ll=xyToLL(G.x0+i*step,G.y0+j*step,o);G.z[j*nx+i]=hAt(ll[0],ll[1]);}
+  const enc=encodeGrid(G),prev=R&&R.data?R.data.terrain:null;
+  const terrain={x0:G.x0,y0:G.y0,step,nx,ny,unit:enc.unit,runs:enc.runs,data:enc.data,source:'Terrain Tiles (zoom '+Z+')',attribution:'Elevation: Terrain Tiles on AWS (Mapzen), from SRTM and other public sources'};
+  state.mapBusy='';
+  updRef(r=>{r.terrain=terrain;});
+  toast(`Real elevation loaded on a ${step} m grid: ${Math.round(enc.lo)}–${Math.round(enc.hi)} m.${cut?' Only the middle 6 km was loaded.':''}${fails?' Some tiles were missing.':''}`,{label:'Undo',fn:()=>updRef(r=>{r.terrain=prev||undefined;})});
+}
+
+/* ---------------- one-click buildings, trees, water and roads (OpenStreetMap via Overpass) ---------------- */
+const OSM_IDS=['buildings','water','woods','trees','roads','bridges','walls'];
+const OSM_META={buildings:['Buildings','hard'],water:['Water','hard'],woods:['Woods','soft'],trees:['Trees','soft'],roads:['Roads','soft'],bridges:['Bridges','soft'],walls:['Walls','hard']};
+const ROAD_OK=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street|track|raceway|road)(_link)?$/;
+function joinRings(ways){
+  const rings=[],open=ways.map(w=>w.slice()).filter(w=>w.length>1);
+  const same=(a,b)=>Math.abs(a[0]-b[0])<1e-9&&Math.abs(a[1]-b[1])<1e-9;
+  while(open.length){
+    let r=open.shift(),grew=true;
+    while(!same(r[0],r[r.length-1])&&grew){
+      grew=false;
+      for(let i=0;i<open.length;i++){const w=open[i],e=r[r.length-1];
+        if(same(w[0],e)){r=r.concat(w.slice(1));}else if(same(w[w.length-1],e)){r=r.concat(w.slice(0,-1).reverse());}
+        else if(same(w[w.length-1],r[0])){r=w.concat(r.slice(1));}else if(same(w[0],r[0])){r=w.slice().reverse().concat(r.slice(1));}else continue;
+        open.splice(i,1);grew=true;break;}
+    }
+    if(r.length>=4) rings.push(r);
+  }
+  return rings;
+}
+async function getOSM(){
+  const o=geoO();if(!o){openLoc('existing');return;}
+  const {b,cut}=dataBox(),bb=llBox(b),B=[bb.S,bb.W,bb.N,bb.E].map(v=>v.toFixed(6)).join(',');
+  const q=`[out:json][timeout:90];(way["building"](${B});relation["building"](${B});way["natural"="water"](${B});relation["natural"="water"](${B});way["landuse"~"^(reservoir|basin)$"](${B});way["waterway"="riverbank"](${B});way["natural"="wood"](${B});relation["natural"="wood"](${B});way["landuse"="forest"](${B});relation["landuse"="forest"](${B});node["natural"="tree"](${B});way["highway"](${B});way["man_made"="bridge"](${B});way["barrier"~"^(wall|retaining_wall)$"](${B}););out geom;`;
+  state.mapBusy='Loading buildings, trees and water…';renderMapPop();
+  let j=null;
+  for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    try{const r=await fetch(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(r.ok){j=await r.json();break;}}catch(_){}
+  }
+  state.mapBusy='';renderMapPop();
+  if(!j||!Array.isArray(j.elements)){toast('OpenStreetMap didn’t answer. It gets busy, so try again in a minute.');return;}
+  const L={};for(const id of OSM_IDS) L[id]={polys:[],lines:[]};
+  const xy=g=>g.map(p=>{const q=llToXY(p.lat,p.lon,o);return [+q[0].toFixed(1),+q[1].toFixed(1)];});
+  const kind=t=>{
+    if(!t) return null;
+    if(t.building) return 'buildings';
+    if(t.natural==='water'||t.landuse==='reservoir'||t.landuse==='basin'||t.waterway==='riverbank') return 'water';
+    if(t.natural==='wood'||t.landuse==='forest') return 'woods';
+    if(t.man_made==='bridge') return 'bridges';
+    if(t.barrier==='wall'||t.barrier==='retaining_wall') return 'walls';
+    if(t.highway&&ROAD_OK.test(t.highway)&&t.area!=='yes') return 'roads';
+    return null;
+  };
+  for(const el of j.elements){
+    if(el.type==='node'&&el.tags&&el.tags.natural==='tree'){const c=llToXY(el.lat,el.lon,o),r=+(el.tags.diameter_crown||7)/2||3.5;L.trees.polys.push(Array.from({length:8},(_,i)=>[+(c[0]+r*Math.cos(i*Math.PI/4)).toFixed(1),+(c[1]+r*Math.sin(i*Math.PI/4)).toFixed(1)]));continue;}
+    const k=kind(el.tags);if(!k) continue;
+    if(el.type==='way'&&Array.isArray(el.geometry)&&el.geometry.length>1){
+      const pts=xy(el.geometry);
+      if(k==='roads'||k==='walls') L[k].lines.push(pts); else if(pts.length>=4) L[k].polys.push(pts.slice(0,-1));
+    }else if(el.type==='relation'&&Array.isArray(el.members)){
+      const ways=el.members.filter(m=>m.type==='way'&&Array.isArray(m.geometry)&&(m.role==='outer'||m.role==='inner'||m.role==='')).map(m=>m.geometry.map(p=>[p.lat,p.lon]));
+      for(const ring of joinRings(ways)) L[k].polys.push(xy(ring.map(([lat,lon])=>({lat,lon}))).slice(0,-1));
+    }
+  }
+  const R=curRef(),prev=R&&R.data?R.data.layers.slice():[],counts=[];
+  updRef(r=>{
+    r.layers=r.layers.filter(l=>!OSM_IDS.includes(l.id));
+    for(const id of OSM_IDS) if(L[id].polys.length||L[id].lines.length) r.layers.push({id,name:OSM_META[id][0],limit:OSM_META[id][1],source:'OpenStreetMap',polys:L[id].polys,lines:L[id].lines});
+    if(!/OpenStreetMap/.test(r.attribution||'')) r.attribution=(r.attribution?r.attribution+'. ':'')+'Map data © OpenStreetMap contributors (ODbL)';
+  });
+  const pl=(n,a,b)=>n?counts.push(n.toLocaleString()+' '+(n===1?a:b)):0;
+  pl(L.buildings.polys.length,'building','buildings');pl(L.trees.polys.length,'tree','trees');pl(L.woods.polys.length,'wood','woods');
+  pl(L.water.polys.length,'water area','water areas');pl(L.roads.lines.length,'road','roads');
+  toast((counts.length?'Loaded '+counts.join(', ')+'.':'OpenStreetMap has nothing mapped here.')+(cut?' Only the middle 6 km was loaded.':''),{label:'Undo',fn:()=>updRef(r=>{r.layers=prev;})});
+}
+
+/* ---------------- the Map pop-over ---------------- */
+function closeMapPop(){$('mapPop').hidden=true;$('mapBtn').setAttribute('aria-expanded','false');}
+function openMapPop(){$('mapPop').hidden=false;$('mapBtn').setAttribute('aria-expanded','true');renderMapPop();}
+$('mapBtn').addEventListener('click',e=>{e.stopPropagation();if($('mapPop').hidden) openMapPop(); else closeMapPop();});
+document.addEventListener('pointerdown',e=>{if(!$('mapPop').hidden&&!e.target.closest('#mapPop')&&!e.target.closest('#mapBtn')) closeMapPop();});
+function renderMapPop(){
+  const box=$('mapPop');
+  $('mapBtn').classList.toggle('on',mapOn()||!!refImage());
+  if(box.hidden) return;
+  const o=geoO(),R=curRef(),mv=mapView(),im=refImage(),fixed=realData(),busy=state.mapBusy;
+  const terr=R&&R.data&&R.data.terrain,osm=R&&R.data&&R.data.layers.filter(l=>OSM_IDS.includes(l.id));
+  let s='';
+  if(!o){
+    s+=`<h3>Real-world map</h3><p class="lead">Put the track on the map to trace over satellite images and get real hills and buildings.</p><button class="btn solid" data-m="loc">Find its location</button>`;
+  }else{
+    const pl=R.data.place||o.lat.toFixed(5)+', '+o.lon.toFixed(5);
+    s+=`<h3>Real-world map</h3><div class="mprow"><span class="mpl" title="${esc(o.lat.toFixed(6)+', '+o.lon.toFixed(6))}">${esc(pl)}</span>${fixed?'':'<button class="linkb" data-m="loc">Change</button>'}</div>
+      <div class="seg wide" role="group" aria-label="Map under the canvas">${['off','streets','satellite'].map(k=>`<button data-m="view:${k}" aria-pressed="${mv.mode===k}">${k==='off'?'Off':MAPS[k].name}</button>`).join('')}</div>
+      ${mv.mode!=='off'?`<label class="rng"><span>Map strength</span><input type="range" min="0.1" max="1" step="0.05" value="${mv.op}" data-m="op"></label>`:''}
+      ${fixed?'<p class="mpnote">The map is fixed in place because real data is loaded for this spot.</p>':`<button class="btn" data-m="move">Move the map to line it up</button>`}
+      <h3>Real-world data</h3>
+      <div class="mprow"><span>Elevation${terr?` <em>${terr.step} m grid</em>`:''}</span><button class="btn sm" data-m="elev" ${busy?'disabled':''}>${terr?'Reload':'Get real elevation'}</button></div>
+      <div class="mprow"><span>Buildings, trees, water${osm&&osm.length?` <em>loaded</em>`:''}</span><button class="btn sm" data-m="osm" ${busy?'disabled':''}>${osm&&osm.length?'Reload':'Load'}</button></div>
+      ${fixed?'<button class="linkb" data-m="clear">Remove the loaded data</button>':''}`;
+  }
+  s+=`<h3>Reference image</h3>`;
+  if(!im) s+=`<p class="lead">Pin a circuit plan, sketch or screenshot under the canvas to trace over. PNG, JPG, WebP, SVG or PDF.</p><button class="btn" data-m="img" ${busy?'disabled':''}>Add a reference image</button>`;
+  else s+=`<div class="mprow"><span class="mpl">${esc(im.name)}</span><label class="check sm"><input type="checkbox" data-m="imgshow" ${im.show!==false?'checked':''}> Show</label></div>
+      ${pdfDoc&&pdfDoc.numPages>1?`<div class="mprow"><span>PDF page</span><span class="pgnav"><button class="btn sm" data-m="pg:-1" ${state.pdfPage<=1?'disabled':''}>‹</button> ${state.pdfPage} of ${pdfDoc.numPages} <button class="btn sm" data-m="pg:1" ${state.pdfPage>=pdfDoc.numPages?'disabled':''}>›</button></span></div>`:''}
+      <label class="rng"><span>Image strength</span><input type="range" min="0.05" max="1" step="0.05" value="${im.op}" data-m="imgop"></label>
+      <div class="mpbtns"><button class="btn sm" data-m="imgadj" ${im.lock?'disabled':''}>Move and rotate</button><button class="btn sm" data-m="imgcal" ${im.lock?'disabled':''}>Set scale</button><button class="btn sm" data-m="imglock" aria-pressed="${!!im.lock}">${im.lock?'Unlock':'Lock'}</button></div>
+      <p class="mpnote">${niceM(im.w*im.mpp)} across${im.lock?' · locked':''}</p>
+      <div class="mpbtns"><button class="linkb" data-m="img">Replace</button><button class="linkb" data-m="imgdel">Remove</button></div>`;
+  if(busy) s+=`<p class="mpbusy">${esc(busy)}</p>`;
+  box.innerHTML=s;
+}
+$('mapPop').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-m]');if(!b||b.disabled||b.type==='range'||b.type==='checkbox') return;
+  const m=b.dataset.m,im=refImage();
+  if(m==='loc'){closeMapPop();openLoc(state.doc.paths.length?'existing':'new');}
+  else if(m.startsWith('view:')) setMapView({mode:m.slice(5)});
+  else if(m==='move') setMode('mapmove');
+  else if(m==='elev') getElevation();
+  else if(m==='osm') getOSM();
+  else if(m==='clear'){const R=curRef(),prev=R&&R.data?{terrain:R.data.terrain,layers:R.data.layers.slice()}:null;updRef(r=>{r.terrain=undefined;r.layers=[];});toast('Loaded map data removed. You can move the map again.',{label:'Undo',fn:()=>prev&&updRef(r=>{r.terrain=prev.terrain;r.layers=prev.layers;})});}
+  else if(m==='img'){$('imgIn').click();}
+  else if(m==='imgdel'&&im){const keep={...im};updRef(r=>{delete r.image;});imgEl=null;pdfDoc=null;toast('Reference image removed.',{label:'Undo',fn:()=>updRef(r=>{r.image=keep;})});}
+  else if(m==='imglock'&&im){im.lock=!im.lock;saveRefSoon();renderMapPop();}
+  else if(m==='imgadj'&&im) setMode('imgadj');
+  else if(m==='imgcal'&&im) setMode('imgcal');
+  else if(m.startsWith('pg:')&&pdfDoc){const n=clamp(state.pdfPage+(+m.slice(3)),1,pdfDoc.numPages);if(n!==state.pdfPage){state.pdfPage=n;state.mapBusy='Rendering page '+n+'…';renderMapPop();try{pinImage(await pdfPage(n),pdfName+' p'+n,false,true);}catch(_){toast('That page couldn’t be rendered.');}state.mapBusy='';renderMapPop();}}
+});
+$('mapPop').addEventListener('input',e=>{
+  const m=e.target.dataset.m,v=parseFloat(e.target.value);
+  if(m==='op'){try{localStorage.setItem('circuit.map.'+state.doc.id,JSON.stringify({...mapView(),op:v}));}catch(_){}updMap();}
+  if(m==='imgop'){const im=refImage();if(im){im.op=v;renderImg();}}
+});
+$('mapPop').addEventListener('change',e=>{
+  const m=e.target.dataset.m,im=refImage();
+  if(m==='imgop'&&im) saveRefSoon();
+  if(m==='imgshow'&&im){im.show=e.target.checked;renderImg();saveRefSoon();}
+});
+
 /* ---------------- live checks ---------------- */
 function hardIndex(){
   const R=state.ref; if(!R||!R.data) return null;
@@ -4276,7 +4832,11 @@ function cleanRef(r){
   const t=r.terrain;
   if(t&&typeof t==='object'&&num(t.x0)&&num(t.y0)&&num(t.step)&&t.step>0&&Number.isInteger(t.nx)&&Number.isInteger(t.ny)&&t.nx>0&&t.ny>0&&t.nx*t.ny<=2e7&&Array.isArray(t.runs)&&typeof t.data==='string')
     out.terrain={x0:+t.x0,y0:+t.y0,step:+t.step,nx:t.nx,ny:t.ny,unit:num(t.unit)?+t.unit:0.01,runs:t.runs,data:t.data,source:String(t.source||'').slice(0,160),attribution:String(t.attribution||'').slice(0,200),decks:t.decks==='bridges'?'bridges':''};
-  if(!layers.length&&!out.terrain) return null;
+  const pl=typeof r.place==='string'?r.place.slice(0,120):'';if(pl) out.place=pl;
+  const im=r.image;
+  if(im&&typeof im==='object'&&typeof im.src==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(im.src)&&im.src.length<24e6&&num(im.w)&&num(im.h)&&im.w>0&&im.h>0&&num(im.cx)&&num(im.cy)&&num(im.mpp)&&im.mpp>0)
+    out.image={src:im.src,w:+im.w,h:+im.h,cx:+im.cx,cy:+im.cy,mpp:+im.mpp,rot:num(im.rot)?+im.rot:0,op:num(im.op)?clamp(+im.op,0.05,1):0.6,lock:!!im.lock,show:im.show!==false,name:String(im.name||'Reference image').slice(0,80)};
+  if(!layers.length&&!out.terrain&&!o&&!out.image) return null;
   return out;
 }
 function refMarkup(ref){
@@ -4334,7 +4894,7 @@ function loadRefFor(doc){
 }
 function renderRefPanel(){
   const sect=$('refSect'),R=state.ref;
-  if(!R){sect.hidden=true;return;}
+  if(!R||(!R.missing&&!R.grid&&!R.data.layers.length)){sect.hidden=true;return;}
   sect.hidden=false;
   if(R.missing){$('refList').innerHTML='';$('refNote').textContent='This track has reference layers, but they aren’t stored in this browser. Open its project file to bring them back.';return;}
   const anyLines=R.data.layers.some(l=>l.id==='roads'&&l.lines.length);
@@ -4410,6 +4970,7 @@ function loadDoc(doc,fitView,ref){
   state.sel={path:null,nodes:new Set(),piece:null};
   state.penPath=null;state.ruler=null;state.wsel=null;state.ksel=null;state.bsel=null;state.bkey=null;
   syncDocInputs(); resetHistory();
+  if(state.mmode) setMode(null); closeMapPop(); pdfDoc=null;
   if(fitView) requestAnimationFrame(fit); else render();
   renderLib();
 }
@@ -4423,7 +4984,7 @@ function newTrack(){
   clearTimeout(saveT); if(!state.doc.example) saveNow();
   loadDoc(blankDoc(),false);
   state.view.z=0.6; const r=stage.getBoundingClientRect(); state.view.tx=r.width/2; state.view.ty=r.height/2;
-  setSection('track'); setTool('pen'); closeMenus(); $('trackName').focus(); $('trackName').select();
+  setSection('track'); setTool('pen'); closeMenus(); setMode(null); openLoc('new');
 }
 async function deleteItem(id){
   if(lib.db){try{await lib.db.collection('tracks').doc(id).delete();}catch(_){toast('Couldn’t delete that track. Try again.');return;}}
