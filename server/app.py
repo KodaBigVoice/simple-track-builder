@@ -118,6 +118,14 @@ async def status(authorization: str = Header(None)):
     return await rpc(bearer(authorization), 'my_status', {})
 
 
+@app.get('/check')
+async def check(key: str, name: str = '', authorization: str = Header(None)):
+    """Would this track download be allowed, and how (unlocked / free / credit)? Uses nothing up."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', key or ''): fail(400, 'bad_key', 'Bad track key.')
+    st = await rpc(bearer(authorization), 'export_check', {'p_key': key, 'p_name': name[:120], 'p_commit': False})
+    return st
+
+
 @app.post('/build')
 async def build(pack: UploadFile = File(...), authorization: str = Header(None)):
     token = bearer(authorization)
