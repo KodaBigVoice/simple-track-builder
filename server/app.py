@@ -7,6 +7,12 @@ tools/ac/build_ac.py, then uses up a free track or credit and sends the zip back
 import asyncio, io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile, logging
 
 import httpx
+from pydantic import BaseModel
+
+try:
+    from . import similarity as sim
+except ImportError:
+    import similarity as sim
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -55,6 +61,10 @@ async def rpc(token, fn, args):
     async with httpx.AsyncClient(timeout=15) as c:
         r = await c.post(f'{SUPABASE_URL}/rest/v1/rpc/{fn}', json=args,
                          headers={'apikey': SUPABASE_ANON_KEY, 'Authorization': f'Bearer {token}'})
+    if r.status_code == 404 and fn in ('track_ref', 'note_mismatch'):
+        return None                                   # database not updated yet (02-same-track-check.sql): skip the check
+    if r.status_code == 404 and fn == 'export_check' and 'p_line' in args:
+        return await rpc(token, fn, {k: v for k, v in args.items() if k != 'p_line'})
     if r.status_code in (401, 403):
         fail(401, 'signed_out', 'Your sign-in has expired. Sign in again.')
     if r.status_code >= 400:
@@ -64,7 +74,10 @@ async def rpc(token, fn, args):
 
 
 _dev = {'free_used': 0, 'unlocked': set(), 'credits': 0}
+_dev_ref = {}
 def dev_rpc(fn, a):
+    if fn == 'track_ref': return _dev_ref.get(a['p_key'])
+    if fn == 'note_mismatch': return None
     if fn == 'my_status':
         return {'free_left': 1 - _dev['free_used'], 'credits': _dev['credits'], 'unlocked': len(_dev['unlocked']), 'payments_enabled': PAYMENTS_ENABLED}
     k = a['p_key']
@@ -76,6 +89,7 @@ def dev_rpc(fn, a):
         if via == 'free': _dev['free_used'] += 1
         if via == 'credit': _dev['credits'] -= 1
         _dev['unlocked'].add(k)
+        if a.get('p_line') and k not in _dev_ref: _dev_ref[k] = a['p_line']
     return {'allowed': True, 'via': via, 'free_left': 1 - _dev['free_used'], 'credits': _dev['credits'], 'payments_enabled': PAYMENTS_ENABLED}
 
 
@@ -100,7 +114,13 @@ def read_pack(data):
     if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', key):
         fail(400, 'old_pack', 'This Track Pack is from an older version of the builder. Download it again.')
     name = str(spec.get('name') or 'Track')[:120]
-    return key, name
+    cols = spec.get('centrelineColumns') or ['distance', 'x', 'y']
+    ix, iy = cols.index('x'), cols.index('y')
+    try:
+        line = sim.simplify((spec.get('frame') or {}).get('origin'), [[r[ix], r[iy]] for r in spec['centreline']])
+    except Exception:
+        fail(400, 'bad_pack', 'That Track Pack has no usable centreline.')
+    return key, name, line
 
 
 def folder_name(name, key):
@@ -118,11 +138,37 @@ async def status(authorization: str = Header(None)):
     return await rpc(bearer(authorization), 'my_status', {})
 
 
-@app.get('/check')
-async def check(key: str, name: str = '', authorization: str = Header(None)):
-    """Would this track download be allowed, and how (unlocked / free / credit)? Uses nothing up."""
-    if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', key or ''): fail(400, 'bad_key', 'Bad track key.')
-    st = await rpc(bearer(authorization), 'export_check', {'p_key': key, 'p_name': name[:120], 'p_commit': False})
+async def same_track_or_fail(token, key, name, line, pre):
+    """A re-download of an unlocked track must still be (mostly) the track that was unlocked."""
+    if pre.get('via') != 'unlocked': return None
+    ref = await rpc(token, 'track_ref', {'p_key': key})
+    if not ref: return None                       # unlocked before this check existed: this export becomes the reference
+    sc = sim.score(line, ref)
+    if sc < sim.THRESHOLD:
+        await rpc(token, 'note_mismatch', {'p_key': key, 'p_name': name, 'p_score': sc, 'p_line': line})
+        fail(409, 'different_track', 'This looks like a different track from the one you unlocked.', score=sc, **pre)
+    return sc
+
+
+class CheckBody(BaseModel):
+    key: str
+    name: str = ''
+    origin: dict | None = None
+    pts: list[list[float]] | None = None
+
+
+@app.post('/check')
+async def check(body: CheckBody, authorization: str = Header(None)):
+    """Would this download be allowed, and how (unlocked / free / credit / different track)? Uses nothing up."""
+    token = bearer(authorization)
+    if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', body.key or ''): fail(400, 'bad_key', 'Bad track key.')
+    st = await rpc(token, 'export_check', {'p_key': body.key, 'p_name': body.name[:120], 'p_commit': False, 'p_line': None})
+    if st.get('allowed') and st.get('via') == 'unlocked' and body.pts:
+        ref = await rpc(token, 'track_ref', {'p_key': body.key})
+        if ref:
+            sc = sim.score(sim.simplify(body.origin, body.pts), ref)
+            st['score'] = sc
+            if sc < sim.THRESHOLD: st.update(allowed=False, reason='different_track')
     return st
 
 
@@ -131,16 +177,17 @@ async def build(pack: UploadFile = File(...), authorization: str = Header(None))
     token = bearer(authorization)
     data = await pack.read(MAX_PACK + 1)
     if len(data) > MAX_PACK: fail(413, 'too_big', 'That Track Pack is too big (40 MB limit).')
-    key, name = read_pack(data)
-    pre = await rpc(token, 'export_check', {'p_key': key, 'p_name': name, 'p_commit': False})
+    key, name, line = read_pack(data)
+    pre = await rpc(token, 'export_check', {'p_key': key, 'p_name': name, 'p_commit': False, 'p_line': None})
     if not pre.get('allowed'):
         fail(402, pre.get('reason', 'no_tracks_left'), 'You’ve used your free track.', **pre)
+    await same_track_or_fail(token, key, name, line, pre)
     folder = folder_name(name, key)
     t0 = time.time()
     async with builds:
         out_zip, report = await asyncio.to_thread(run_build, data, folder)
     log.info('built %s (%s) in %.1fs', folder, key, time.time() - t0)
-    done = await rpc(token, 'export_check', {'p_key': key, 'p_name': name, 'p_commit': True})
+    done = await rpc(token, 'export_check', {'p_key': key, 'p_name': name, 'p_commit': True, 'p_line': line})
     if not done.get('allowed'):
         fail(402, done.get('reason', 'no_tracks_left'), 'You’ve used your free track.', **done)
     st = json.dumps({k: done.get(k) for k in ('via', 'free_left', 'credits')})
