@@ -99,6 +99,18 @@ Free barriers and ground:
 
 These markers follow the track as you edit it, and they're included in the SVG export (pit lane, numbered pit boxes and grid slots, each with its car position and heading).
 
+## Real-world map and reference image
+
+The **Map** button (top left of the canvas) puts a track on the real map.
+
+- **New track** asks where the track is. Search for a circuit, town or postcode (OpenStreetMap Nominatim), or paste coordinates. Made-up tracks can skip this.
+- The track's location is the latitude and longitude of its (0, 0) point. The map frame is x east, y south in metres, transverse Mercator around that point, matching the tools.
+- **Satellite** or **Streets** shows under the canvas with a strength slider. With `FT_CONFIG.mapKey` set (a MapTiler key), both come from MapTiler; without one, satellite comes from Esri World Imagery and streets from OpenStreetMap's tiles, which are for testing only and not for launch.
+- **Move the map to line it up** drags the map under an existing drawing. Once real data is loaded the map is fixed in place, because that data is tied to the spot.
+- **Get real elevation** fetches public elevation (Terrain Tiles on AWS, Terrarium encoding: mostly SRTM at about 30 m, finer in some countries) for the track and 400 m round it, at most 6 km square, into the project's terrain grid.
+- **Buildings, trees, water** loads buildings, water, woods, single trees, roads, bridges and walls from OpenStreetMap (Overpass API) into the reference layers.
+- **Reference image**: pin a PNG, JPG, WebP, GIF, SVG or PDF page (pdf.js) under the canvas. Move, resize and rotate it, then **Set scale** by clicking two points and typing the real distance. Lock it when it's in place. It's stored with the track and in the project file, downscaled to 4096 px.
+
 ## Reference layers (real-world tracks)
 
 A project file can carry locked reference layers: building footprints, road edges, bridges and similar real-world limits, and optionally terrain heights. They're drawn under the track for guidance and can't be selected or moved.
