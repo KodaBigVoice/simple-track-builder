@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain · FastTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#fafaf8;--panel:#fff;--ink:#111;--muted:#5d5d58;--line:#e2e1dc;--accent:#d7261e;--ok:#1f7a3a;--hover:#f0efea;--f:'Archivo','Helvetica Neue',Arial,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 var(--f);overflow:hidden}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:56px minmax(0,1fr) 210px;height:100%}
+.top{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg);min-width:0}
+.top h1{font-size:16px;margin:0 8px 0 2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.top .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.tool{height:38px;min-width:38px;padding:0 10px;border:1px solid transparent;background:transparent;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;white-space:nowrap}
+.tool:hover{border-color:var(--line)}
+.tool[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tool kbd{font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);padding:0 4px}
+.tool[aria-pressed="true"] kbd{color:#ccc;border-color:#555}
+.ctl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.ctl input[type=range]{width:90px;accent-color:var(--ink)}
+.ctl b{color:var(--ink);font:500 12px var(--mono);min-width:44px}
+.chk{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;cursor:pointer}
+.grow{flex:1}
+.btn{height:38px;padding:0 14px;border:1px solid var(--ink);background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.solid{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.view{position:relative;min-height:0}
+#gl{position:absolute;inset:0;display:block;width:100%;height:100%;outline:none}
+.hud{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);padding:8px 10px;font-size:12px;line-height:1.5;max-width:340px;pointer-events:none}
+.hud b{font-weight:700}
+.legend{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:16px;height:4px;display:inline-block}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-size:15px;z-index:5}
+.loading[hidden],.legend[hidden]{display:none}
+.bottom{border-top:1px solid var(--line);background:var(--panel);display:grid;grid-template-columns:150px 1fr;min-height:0;overflow:hidden}
+.lanes{display:grid;grid-template-rows:1fr 64px;border-right:1px solid var(--line)}
+.lanes div{padding:10px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.lanes b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.profwrap{position:relative;min-height:0;min-width:0}
+#prof{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:ns-resize}
+.toast{position:fixed;left:50%;bottom:226px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-size:13px;z-index:20;max-width:560px}
+.toast[hidden]{display:none}
+.toast button{margin-left:12px;background:transparent;border:1px solid #777;color:#fff;padding:2px 8px;cursor:pointer}
+@media (max-width:1250px){.ctl input[type=range]{width:64px}.top h1{max-width:150px}.tool kbd{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 id="title">Terrain</h1>
+    <div class="sep"></div>
+    <button class="tool" data-mode="orbit" aria-pressed="true" title="Look around: drag to turn, right-drag to move, scroll to zoom">Look <kbd>V</kbd></button>
+    <button class="tool" data-mode="raise" title="Raise the ground under the brush">Raise <kbd>R</kbd></button>
+    <button class="tool" data-mode="lower" title="Lower the ground under the brush">Lower <kbd>L</kbd></button>
+    <button class="tool" data-mode="flatten" title="Flatten to the height where you start the stroke">Flatten <kbd>F</kbd></button>
+    <button class="tool" data-mode="smooth" title="Smooth bumps under the brush">Smooth <kbd>S</kbd></button>
+    <div class="sep"></div>
+    <label class="ctl">Brush <input type="range" id="bRad" min="5" max="200" value="40"><b id="bRadV">40 m</b></label>
+    <label class="ctl">Strength <input type="range" id="bStr" min="1" max="100" value="35"><b id="bStrV">35%</b></label>
+    <div class="sep"></div>
+    <label class="chk"><input type="checkbox" id="cContours" checked> Contours</label>
+    <label class="chk"><input type="checkbox" id="cGrad" checked> Gradient colours</label>
+    <div class="grow"></div>
+    <button class="tool" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+    <button class="tool" id="redo" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button>
+    <button class="btn solid" id="send">Send back to the builder</button>
+  </header>
+  <main class="view">
+    <canvas id="gl" tabindex="0"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="legend" id="legend"></div>
+    <div class="loading" id="loading">Loading your track…</div>
+  </main>
+  <section class="bottom">
+    <div class="lanes">
+      <div><b>Elevation</b>Drag the line up or down to reshape the ground along the lap. <span id="reachLbl"></span></div>
+      <div><b>Camber</b>Click to add a point, drag to bank. Delete removes.</div>
+    </div>
+    <div class="profwrap"><canvas id="prof" tabindex="0" aria-label="Elevation and camber along the lap"></canvas></div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+let toastT=null;
+function toast(msg,act){const t=$('toast');t.textContent=msg;if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{t.hidden=true;act.fn();};t.appendChild(b);}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,act?8000:3500);}
+
+/* ---------------- data ---------------- */
+let P=null;           // payload from the builder (or the template)
+let G=null;           // terrain grid {x0,y0,step,nx,ny,z:Float32Array}
+let fromBuilder=false;
+let C=null;           // centreline: arrays d,x,y,hl,hr,hx,hy (1 m)
+let camber=[];        // [{d,deg}] deg: + = left of travel higher
+let prof=null;        // {n,step,z,g} every 2 m along the lap
+
+function decodeTerrain(t){
+  const bin=atob(t.data),n=bin.length>>1,z=new Float32Array(t.nx*t.ny).fill(NaN),u=t.unit||0.01;let k=0;
+  for(const run of t.runs){const [j,i0,len]=run,base=j*t.nx+i0;for(let q=0;q<len&&k<n;q++,k++){let v=bin.charCodeAt(2*k)|(bin.charCodeAt(2*k+1)<<8);if(v&0x8000) v-=0x10000;z[base+q]=v*u;}}
+  return {x0:t.x0,y0:t.y0,step:t.step,nx:t.nx,ny:t.ny,z,unit:u,source:t.source||'',attribution:t.attribution||'',decks:t.decks||''};
+}
+function encodeTerrain(){
+  let lo=Infinity,hi=-Infinity;for(const v of G.z) if(!isNaN(v)){if(v<lo) lo=v;if(v>hi) hi=v;}
+  let unit=0.01;while(Math.max(Math.abs(lo),Math.abs(hi))/unit>32000) unit*=2;
+  const runs=[],bytes=[];
+  for(let j=0;j<G.ny;j++){let i=0;while(i<G.nx){while(i<G.nx&&isNaN(G.z[j*G.nx+i])) i++;if(i>=G.nx) break;const i0=i;while(i<G.nx&&!isNaN(G.z[j*G.nx+i])){let v=Math.round(G.z[j*G.nx+i]/unit);if(v<0) v+=0x10000;bytes.push(v&255,(v>>8)&255);i++;}runs.push([j,i0,i-i0]);}}
+  let bin='';const CH=0x8000;for(let k=0;k<bytes.length;k+=CH) bin+=String.fromCharCode.apply(null,bytes.slice(k,k+CH));
+  const src=(G.source||'').replace(/ · shaped in the 3D editor$/,'');
+  return {x0:G.x0,y0:G.y0,step:G.step,nx:G.nx,ny:G.ny,unit,runs,data:btoa(bin),source:(src?src+' · ':'')+'shaped in the 3D editor',attribution:G.attribution,decks:G.decks};
+}
+function flatTerrain(){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(let i=0;i<C.n;i++){x0=Math.min(x0,C.x[i]);x1=Math.max(x1,C.x[i]);y0=Math.min(y0,C.y[i]);y1=Math.max(y1,C.y[i]);}
+  const m=300,step=4;x0=Math.floor((x0-m)/step)*step;y0=Math.floor((y0-m)/step)*step;
+  const nx=Math.ceil((x1+m-x0)/step)+1,ny=Math.ceil((y1+m-y0)/step)+1;
+  return {x0,y0,step,nx,ny,z:new Float32Array(nx*ny).fill(50),unit:0.01,source:'Flat ground',attribution:'',decks:''};
+}
+function hAt(x,y){
+  const fx=(x-G.x0)/G.step,fy=(y-G.y0)/G.step,i=Math.floor(fx),j=Math.floor(fy);
+  if(i<0||j<0||i>=G.nx-1||j>=G.ny-1) return NaN;
+  const u=fx-i,v=fy-j,z=G.z,a=z[j*G.nx+i],b=z[j*G.nx+i+1],c=z[(j+1)*G.nx+i],d=z[(j+1)*G.nx+i+1];
+  let sw=0,sz=0;for(const [val,w] of [[a,(1-u)*(1-v)],[b,u*(1-v)],[c,(1-u)*v],[d,u*v]]) if(!isNaN(val)){sw+=w;sz+=val*w;}
+  return sw>1e-6?sz/sw:NaN;
+}
+/* centreline at any lap distance */
+function cAt(d){
+  const L=P.L;d=((d%L)+L)%L;const f=d,i=Math.min(C.n-1,Math.floor(f)),j=(i+1)%C.n,u=f-i;
+  const lerp=a=>a[i]+(a[j]-a[i])*u;let hx=lerp(C.hx),hy=lerp(C.hy);const m=Math.hypot(hx,hy)||1;
+  return {x:lerp(C.x),y:lerp(C.y),hl:lerp(C.hl),hr:lerp(C.hr),hx:hx/m,hy:hy/m};
+}
+/* elevation along the lap: the same filtering as the builder (median against pits and spikes, then smoothing) */
+function computeProfile(){
+  const step=2,n=Math.max(2,Math.floor(P.L/step)),raw=new Float32Array(n);
+  for(let i=0;i<n;i++){const c=cAt(i*step);raw[i]=hAt(c.x,c.y);}
+  let last=NaN;for(let i=0;i<n;i++){if(!isNaN(raw[i])) last=raw[i];else if(!isNaN(last)) raw[i]=last;}
+  last=NaN;for(let i=n-1;i>=0;i--){if(!isNaN(raw[i])) last=raw[i];else raw[i]=last;}
+  const idx=i=>((i%n)+n)%n,med=new Float32Array(n),win=new Float32Array(41);
+  for(let i=0;i<n;i++){for(let q=-20;q<=20;q++) win[q+20]=raw[idx(i+q)];win.sort();med[i]=win[20];}
+  const cl=new Float32Array(n);for(let i=0;i<n;i++) cl[i]=Math.abs(raw[i]-med[i])>0.4?med[i]:raw[i];
+  const z=new Float32Array(n);for(let i=0;i<n;i++){let t=0;for(let q=-7;q<=7;q++) t+=cl[idx(i+q)];z[i]=t/15;}
+  const g=new Float32Array(n);for(let i=0;i<n;i++){let t=0;for(let q=-12;q<=12;q++){t+=(z[idx(i+q+1)]-z[idx(i+q-1)])/(2*step);}g[i]=t/25*100;}
+  prof={n,step,z,g};
+}
+const zLap=d=>{const f=(((d%P.L)+P.L)%P.L)/prof.step,i=Math.floor(f)%prof.n,j=(i+1)%prof.n,u=f-Math.floor(f);return prof.z[i]*(1-u)+prof.z[j]*u;};
+const gLap=d=>prof.g[Math.round((((d%P.L)+P.L)%P.L)/prof.step)%prof.n];
+/* camber at a lap distance: smooth between points, wrapping round the lap */
+function bankAt(d){
+  const m=camber.length;if(!m) return 0;if(m===1) return camber[0].deg;
+  const L=P.L;d=((d%L)+L)%L;let j=-1;for(let q=0;q<m;q++) if(camber[q].d<=d) j=q;
+  const k0=j<0?camber[m-1]:camber[j],k1=j<0?camber[0]:camber[(j+1)%m];
+  let span=k1.d-k0.d;if(span<=0) span+=L;let dd=d-k0.d;if(dd<0) dd+=L;
+  return k0.deg+(k1.deg-k0.deg)*smooth01(span>0?dd/span:0);
+}
+/* signed curvature: + = turning left (of travel) */
+function curvAt(d){const a=cAt(d-8),b=cAt(d+8);return (a.hx*b.hy-a.hy*b.hx)/16*-1;}
+function bankWord(deg,d){
+  if(Math.abs(deg)<0.3) return 'flat';
+  const k=curvAt(d);if(Math.abs(k)<1/1500) return (deg>0?'left':'right')+' side higher';
+  // turning left (k>0): banking raises the right (outside) side, i.e. deg<0
+  return (deg*k<0?'banked into the corner':'off-camber');
+}
+
+/* ---------------- corridor: nearest lap distance + side offset for grid cells near the track ---------------- */
+let corr=null;   // {idx:Int32Array, d:Float32Array, lat:Float32Array}
+function buildCorridor(){
+  const R=120,B=20,hash=new Map(),key=(i,j)=>i*100003+j;
+  for(let i=0;i<C.n;i+=1){const k=key(Math.floor(C.x[i]/B),Math.floor(C.y[i]/B));let a=hash.get(k);if(!a) hash.set(k,a=[]);a.push(i);}
+  const idx=[],dd=[],ll=[];
+  for(let j=0;j<G.ny;j++){const y=G.y0+j*G.step,bj=Math.floor(y/B);
+    for(let i=0;i<G.nx;i++){const x=G.x0+i*G.step,bi=Math.floor(x/B);let best=Infinity,bk=-1;
+      for(let a=-6;a<=6;a++) for(let b=-6;b<=6;b++){const arr=hash.get(key(bi+a,bj+b));if(!arr) continue;for(const q of arr){const dx=x-C.x[q],dy=y-C.y[q],e=dx*dx+dy*dy;if(e<best){best=e;bk=q;}}}
+      if(bk<0||best>R*R) continue;
+      // lateral: + = left of travel (left normal in the y-south frame is (hy,-hx))
+      const lat=(x-C.x[bk])*C.hy[bk]+(y-C.y[bk])*(-C.hx[bk]);
+      idx.push(j*G.nx+i);dd.push(C.d[bk]);ll.push(lat);
+    }}
+  corr={idx:Int32Array.from(idx),d:Float32Array.from(dd),lat:Float32Array.from(ll)};
+}
+
+/* ---------------- three.js scene ---------------- */
+let renderer,scene,camera,controls,terr,terrGeo,road,roadGeo,kerbMesh,pitMesh,brushRing,startMark,DS=1,dnx,dny,cx0=0,cy0=0,zMid=0;
+const uniforms={uContour:{value:1.0},uInterval:{value:2.0},uLight:{value:new THREE.Vector3(-0.4,0.8,0.45).normalize()}};
+function initScene(){
+  const cv=$('gl');renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe7ee);
+  camera=new THREE.PerspectiveCamera(45,1,1,20000);
+  controls=new THREE.OrbitControls(camera,cv);controls.enableDamping=true;controls.dampingFactor=0.12;controls.maxPolarAngle=Math.PI*0.495;
+  controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x667755,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.55);sun.position.set(-400,800,450);scene.add(sun);
+  window.addEventListener('resize',resize);resize();
+}
+function resize(){const v=document.querySelector('.view'),w=v.clientWidth,h=v.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();drawProfile();}
+/* world: x east, y up, z south (= our y) */
+const W=(x,y,z)=>[x-cx0,z-zMid,y-cy0];
+function buildTerrain(){
+  DS=Math.max(1,Math.ceil(Math.sqrt(G.nx*G.ny/260000)));
+  dnx=Math.floor((G.nx-1)/DS)+1;dny=Math.floor((G.ny-1)/DS)+1;
+  const pos=new Float32Array(dnx*dny*3),idx=[];
+  for(let j=0;j<dny;j++) for(let i=0;i<dnx;i++){const k=j*dnx+i;pos[3*k]=G.x0+i*DS*G.step-cx0;pos[3*k+2]=G.y0+j*DS*G.step-cy0;}
+  for(let j=0;j<dny-1;j++) for(let i=0;i<dnx-1;i++){const a=j*dnx+i,b=a+1,c=a+dnx,d=c+1;idx.push(a,c,b,b,c,d);}
+  terrGeo=new THREE.BufferGeometry();terrGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));terrGeo.setIndex(idx);
+  const mat=new THREE.ShaderMaterial({uniforms,extensions:{derivatives:true},
+    vertexShader:`varying vec3 vN;varying float vH;void main(){vN=normalMatrix*normal;vN=normal;vH=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform float uContour,uInterval;uniform vec3 uLight;varying vec3 vN;varying float vH;
+      void main(){vec3 n=normalize(vN);float l=0.55+0.5*max(dot(n,uLight),0.0);
+        float slope=1.0-n.y;vec3 grass=mix(vec3(0.45,0.62,0.33),vec3(0.55,0.53,0.38),clamp(slope*6.0,0.0,1.0));
+        vec3 c=grass*l;
+        if(uContour>0.5){float f=vH/uInterval;float w=fwidth(f);float line=1.0-smoothstep(0.0,w*1.2,abs(fract(f-0.5)-0.5));
+          float major=1.0-smoothstep(0.0,w*1.6,abs(fract(f/5.0-0.5)-0.5)*5.0);c=mix(c,vec3(0.16,0.2,0.12),max(line*0.45,major*0.7));}
+        gl_FragColor=vec4(c,1.0);}`});
+  terr=new THREE.Mesh(terrGeo,mat);scene.add(terr);
+  updateTerrainMesh(0,0,G.nx-1,G.ny-1);
+}
+function gridZ(i,j){let v=G.z[j*G.nx+i];if(isNaN(v)) v=zMid;return v;}
+function updateTerrainMesh(i0,j0,i1,j1){
+  const pos=terrGeo.attributes.position.array;
+  const a0=Math.max(0,Math.floor(i0/DS)),a1=Math.min(dnx-1,Math.ceil(i1/DS)),b0=Math.max(0,Math.floor(j0/DS)),b1=Math.min(dny-1,Math.ceil(j1/DS));
+  for(let j=b0;j<=b1;j++) for(let i=a0;i<=a1;i++){const k=j*dnx+i;pos[3*k+1]=gridZ(Math.min(G.nx-1,i*DS),Math.min(G.ny-1,j*DS))-zMid-0.15;}
+  terrGeo.attributes.position.needsUpdate=true;terrGeo.computeVertexNormals();
+}
+function gradColour(g){const a=Math.abs(g),lim=P.maxGrad||8;if(a<lim*0.5) return [0.22,0.22,0.24];if(a<lim) return [0.85,0.62,0.12];return [0.84,0.15,0.12];}
+function buildRoad(){
+  const step=2,n=Math.floor(P.L/step),pos=new Float32Array((n+1)*2*3),col=new Float32Array((n+1)*2*3),idx=[];
+  const grad=$('cGrad').checked;
+  for(let q=0;q<=n;q++){const d=(q%n)*step,c=cAt(d),z=zLap(d)+0.08,tb=Math.tan(bankAt(d)*Math.PI/180),nx=c.hy,ny=-c.hx;
+    const L=W(c.x+nx*c.hl,c.y+ny*c.hl,z+c.hl*tb),R=W(c.x-nx*c.hr,c.y-ny*c.hr,z-c.hr*tb);
+    pos.set(L,6*q);pos.set(R,6*q+3);const cc=grad?gradColour(gLap(d)):[0.22,0.22,0.24];col.set(cc,6*q);col.set(cc,6*q+3);
+    if(q<n){const a=2*q;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  if(!road){roadGeo=new THREE.BufferGeometry();road=new THREE.Mesh(roadGeo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));scene.add(road);}
+  roadGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));roadGeo.setAttribute('color',new THREE.BufferAttribute(col,3));roadGeo.setIndex(idx);roadGeo.computeVertexNormals();
+  // kerbs: on the road edge height
+  const kp=[],kc=[],ki=[];
+  const surf=(x,y)=>{let best=Infinity,bd=0;const k=Math.max(0,Math.round(nearestD(x,y)));bd=k;const c=cAt(bd),lat=(x-c.x)*c.hy+(y-c.y)*(-c.hx),tb=Math.tan(bankAt(bd)*Math.PI/180);return zLap(bd)+clamp(lat,-c.hr,c.hl)*tb+0.12;};
+  for(const k of (P.kerbs||[])){const inn=k.inner,out=k.outer;if(!inn||inn.length<2) continue;const base=kp.length/3;
+    for(let q=0;q<inn.length;q++){const za=surf(inn[q][0],inn[q][1]);kp.push(...W(inn[q][0],inn[q][1],za),...W(out[q][0],out[q][1],za));const red=(Math.floor(q/2)%2)?[0.85,0.12,0.1]:[0.96,0.96,0.96];kc.push(...red,...red);
+      if(q<inn.length-1){const a=base+2*q;ki.push(a,a+1,a+2,a+1,a+3,a+2);}}}
+  if(kerbMesh){scene.remove(kerbMesh);kerbMesh.geometry.dispose();}
+  const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(kp,3));kg.setAttribute('color',new THREE.Float32BufferAttribute(kc,3));kg.setIndex(ki);kg.computeVertexNormals();
+  kerbMesh=new THREE.Mesh(kg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));scene.add(kerbMesh);
+  // pit lane: follows the ground
+  if(P.pit&&P.pit.pts.length>1){const pp=[],pi=[],pts=P.pit.pts,hw=P.pit.width/2;
+    for(let q=0;q<pts.length;q++){const a=pts[Math.max(0,q-1)],b=pts[Math.min(pts.length-1,q+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;const nx=ty,ny=-tx;
+      let z=hAt(pts[q][0],pts[q][1]);if(isNaN(z)) z=zMid;z+=0.1;pp.push(...W(pts[q][0]+nx*hw,pts[q][1]+ny*hw,z),...W(pts[q][0]-nx*hw,pts[q][1]-ny*hw,z));
+      if(q<pts.length-1){const s=2*q;pi.push(s,s+1,s+2,s+1,s+3,s+2);}}
+    if(pitMesh){scene.remove(pitMesh);pitMesh.geometry.dispose();}
+    const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setIndex(pi);pg.computeVertexNormals();
+    pitMesh=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({color:0x55585e,side:THREE.DoubleSide}));scene.add(pitMesh);}
+  // start line
+  const c=cAt(0),z=zLap(0)+0.15;if(startMark){scene.remove(startMark);startMark.geometry.dispose();}
+  const sg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...W(c.x+c.hy*c.hl,c.y-c.hx*c.hl,z)),new THREE.Vector3(...W(c.x-c.hy*c.hr,c.y+c.hx*c.hr,z))]);
+  startMark=new THREE.Line(sg,new THREE.LineBasicMaterial({color:0xffffff}));scene.add(startMark);
+}
+let nearKD=null;
+function nearestD(x,y){
+  if(!nearKD){nearKD=new Map();for(let i=0;i<C.n;i++){const k=Math.floor(C.x[i]/10)*100003+Math.floor(C.y[i]/10);let a=nearKD.get(k);if(!a) nearKD.set(k,a=[]);a.push(i);}}
+  const bi=Math.floor(x/10),bj=Math.floor(y/10);let best=Infinity,bk=0;
+  for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++){const arr=nearKD.get((bi+a)*100003+bj+b);if(!arr) continue;for(const q of arr){const e=(x-C.x[q])**2+(y-C.y[q])**2;if(e<best){best=e;bk=q;}}}
+  return C.d[bk];
+}
+function frameView(){
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<C.n;i++){x0=Math.min(x0,C.x[i]);x1=Math.max(x1,C.x[i]);y0=Math.min(y0,C.y[i]);y1=Math.max(y1,C.y[i]);}
+  const span=Math.max(x1-x0,y1-y0);controls.target.set(0,0,0);camera.position.set(-span*0.15,span*0.62,span*0.75);controls.update();
+}
+
+/* ---------------- edits, with undo ---------------- */
+const undoStack=[],redoStack=[];
+let stroke=null;   // {cells:Map idx->old z, camber:old}
+function beginEdit(){stroke={cells:new Map(),camber:JSON.stringify(camber)};}
+function touch(k){if(!stroke.cells.has(k)) stroke.cells.set(k,G.z[k]);}
+function endEdit(label){
+  if(!stroke) return;const s=stroke;stroke=null;
+  if(!s.cells.size&&s.camber===JSON.stringify(camber)) return;
+  const idx=Int32Array.from(s.cells.keys()),before=Float32Array.from(s.cells.values()),after=Float32Array.from(idx,k=>G.z[k]);
+  undoStack.push({idx,before,after,camB:s.camber,camA:JSON.stringify(camber),label});if(undoStack.length>40) undoStack.shift();redoStack.length=0;dirty=true;syncUndo();
+}
+function applyStep(st,back){
+  const v=back?st.before:st.after;let i0=1e9,j0=1e9,i1=-1,j1=-1;
+  for(let q=0;q<st.idx.length;q++){const k=st.idx[q];G.z[k]=v[q];const i=k%G.nx,j=(k/G.nx)|0;if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j;}
+  camber=JSON.parse(back?st.camB:st.camA);
+  if(i1>=0) updateTerrainMesh(i0,j0,i1,j1);refreshTrack();
+}
+function undo(){const st=undoStack.pop();if(!st) return;applyStep(st,true);redoStack.push(st);syncUndo();toast('Undid '+st.label+'.');}
+function redo(){const st=redoStack.pop();if(!st) return;applyStep(st,false);undoStack.push(st);syncUndo();}
+function syncUndo(){$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;}
+let dirty=false,trackT=null;
+function refreshTrack(now){
+  const go=()=>{trackT=null;computeProfile();buildRoad();drawProfile();updateHud();};
+  if(now) go();else if(!trackT) trackT=setTimeout(go,60);
+}
+
+/* ---------------- 3D brushes ---------------- */
+let mode='orbit',brushPt=null,painting=false,flatZ=0,lastPaint=0;
+function setMode(m){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+  controls.mouseButtons.LEFT=m==='orbit'?THREE.MOUSE.ROTATE:null;brushRing.visible=m!=='orbit'&&!!brushPt;$('gl').style.cursor=m==='orbit'?'grab':'crosshair';updateHud();}
+function makeRing(){const g=new THREE.BufferGeometry(),n=96;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((n+1)*3),3));brushRing=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x111111,depthTest:false,transparent:true,opacity:0.85}));brushRing.renderOrder=5;brushRing.visible=false;scene.add(brushRing);}
+function placeRing(){if(!brushPt) return;const r=+$('bRad').value,a=brushRing.geometry.attributes.position.array,n=96;
+  for(let q=0;q<=n;q++){const t=q/n*Math.PI*2,x=brushPt.x+Math.cos(t)*r,y=brushPt.y+Math.sin(t)*r;let z=hAt(x,y);if(isNaN(z)) z=brushPt.z;a.set(W(x,y,z+0.6),3*q);}brushRing.geometry.attributes.position.needsUpdate=true;}
+/* ray-march the height field under the pointer */
+function pick(ev){
+  const r=$('gl').getBoundingClientRect(),ndc=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+  const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);const o=ray.ray.origin,dir=ray.ray.direction;
+  let prev=null;for(let t=0;t<20000;t+=Math.max(1,t*0.004)){const p=o.clone().addScaledVector(dir,t),x=p.x+cx0,y=p.z+cy0,h=hAt(x,y);
+    if(!isNaN(h)&&p.y+zMid<=h){if(!prev) return {x,y,z:h};// refine
+      let a=prev,b=t;for(let k=0;k<12;k++){const m=(a+b)/2,q=o.clone().addScaledVector(dir,m),hh=hAt(q.x+cx0,q.z+cy0);if(!isNaN(hh)&&q.y+zMid<=hh) b=m;else a=m;}
+      const q=o.clone().addScaledVector(dir,b);return {x:q.x+cx0,y:q.z+cy0,z:hAt(q.x+cx0,q.z+cy0)};}
+    prev=t;}
+  return null;
+}
+function paint(dt){
+  if(!brushPt) return;
+  const R=+$('bRad').value,S=+$('bStr').value/100,st=G.step,ci=Math.round((brushPt.x-G.x0)/st),cj=Math.round((brushPt.y-G.y0)/st),rr=Math.ceil(R/st);
+  const i0=Math.max(1,ci-rr),i1=Math.min(G.nx-2,ci+rr),j0=Math.max(1,cj-rr),j1=Math.min(G.ny-2,cj+rr);
+  if(i0>i1||j0>j1) return;
+  const rate=S*6*dt;   // metres per second at the centre for raise/lower
+  const src=mode==='smooth'?G.z.slice(0):null;
+  for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+    const dx=G.x0+i*st-brushPt.x,dy=G.y0+j*st-brushPt.y,d=Math.hypot(dx,dy);if(d>R) continue;
+    const w=smooth01(1-d/R),k=j*G.nx+i,z=G.z[k];if(isNaN(z)) continue;touch(k);
+    if(mode==='raise') G.z[k]=z+rate*w;
+    else if(mode==='lower') G.z[k]=z-rate*w;
+    else if(mode==='flatten') G.z[k]=z+(flatZ-z)*Math.min(1,S*4*dt)*w;
+    else if(mode==='smooth'){let t=0,c=0;for(let b=-2;b<=2;b++) for(let a=-2;a<=2;a++){const v=src[(j+b)*G.nx+i+a];if(!isNaN(v)){t+=v;c++;}}G.z[k]=z+(t/c-z)*Math.min(1,S*5*dt)*w;}
+  }
+  updateTerrainMesh(i0,j0,i1,j1);placeRing();
+  if(corr&&nearestTrackDist(brushPt.x,brushPt.y)<R+80) refreshTrack();
+}
+function nearestTrackDist(x,y){const d=nearestD(x,y),c=cAt(d);return Math.hypot(x-c.x,y-c.y);}
+function onPointer(){
+  const cv=$('gl');
+  cv.addEventListener('pointermove',ev=>{if(mode==='orbit'){return;}brushPt=pick(ev);brushRing.visible=!!brushPt;if(brushPt) placeRing();updateHud();});
+  cv.addEventListener('pointerdown',ev=>{if(mode==='orbit'||ev.button!==0) return;brushPt=pick(ev);if(!brushPt) return;cv.setPointerCapture(ev.pointerId);painting=true;flatZ=brushPt.z;beginEdit();lastPaint=performance.now();});
+  const stop=()=>{if(painting){painting=false;endEdit({raise:'raising',lower:'lowering',flatten:'flattening',smooth:'smoothing'}[mode]||'the brush');refreshTrack(true);}};
+  cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+  cv.addEventListener('pointerleave',()=>{if(!painting){brushRing.visible=false;}});
+}
+function loop(t){
+  requestAnimationFrame(loop);
+  if(painting){const now=performance.now(),dt=Math.min(0.1,(now-lastPaint)/1000);lastPaint=now;paint(dt);}
+  controls.update();renderer.render(scene,camera);
+}
+
+/* ---------------- elevation + camber panel ---------------- */
+const pc=$('prof');let pv=null,pdrag=null,hoverD=null,selCam=-1;
+const CAM_H=64;
+function profLayout(){const r=pc.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio);if(pc.width!==Math.round(r.width*dpr)||pc.height!==Math.round(r.height*dpr)){pc.width=Math.round(r.width*dpr);pc.height=Math.round(r.height*dpr);}
+  let lo=Infinity,hi=-Infinity;for(const v of prof.z){if(v<lo) lo=v;if(v>hi) hi=v;}const pad=Math.max(2,(hi-lo)*0.15);
+  if(!pv||!pdrag) pv={lo:lo-pad,hi:hi+pad};
+  return {w:r.width,h:r.height,top:10,eh:r.height-CAM_H-22,left:46,right:r.width-12,dpr};}
+const dx=(L,d)=>L.left+(d/P.L)*(L.right-L.left);
+const xd=(L,x)=>clamp((x-L.left)/(L.right-L.left),0,1)*P.L;
+const zy=(L,z)=>L.top+(1-(z-pv.lo)/(pv.hi-pv.lo))*L.eh;
+const yz=(L,y)=>pv.lo+(1-(y-L.top)/L.eh)*(pv.hi-pv.lo);
+const CAM_MAX=15;
+const cy=(L,deg)=>{const t=L.top+L.eh+18,h=CAM_H-14;return t+h/2-(deg/CAM_MAX)*(h/2);};
+const ydeg=(L,y)=>{const t=L.top+L.eh+18,h=CAM_H-14;return clamp(-(y-(t+h/2))/(h/2)*CAM_MAX,-25,25);};
+function drawProfile(){
+  if(!prof) return;const L=profLayout(),g=pc.getContext('2d');g.setTransform(L.dpr,0,0,L.dpr,0,0);g.clearRect(0,0,L.w,L.h);
+  g.font='11px IBM Plex Mono, monospace';g.fillStyle='#5d5d58';g.strokeStyle='#e2e1dc';g.lineWidth=1;
+  const span=pv.hi-pv.lo,stepZ=span>60?10:span>25?5:span>10?2:1;
+  for(let z=Math.ceil(pv.lo/stepZ)*stepZ;z<=pv.hi;z+=stepZ){const y=zy(L,z);g.beginPath();g.moveTo(L.left,y);g.lineTo(L.right,y);g.stroke();g.fillText(z.toFixed(0)+' m',4,y+3);}
+  for(let d=0;d<=P.L;d+=500){const x=dx(L,d);g.beginPath();g.moveTo(x,L.top);g.lineTo(x,L.top+L.eh);g.stroke();g.fillText((d/1000).toFixed(1)+' km',x+3,L.top+L.eh-3);}
+  // gradient-coloured line
+  const lim=P.maxGrad||8;g.lineWidth=2.5;
+  for(let i=0;i<prof.n-1;i++){const a=Math.abs(prof.g[i]);g.strokeStyle=a>=lim?'#d7261e':a>=lim*0.5?'#d99a1e':'#111';g.beginPath();g.moveTo(dx(L,i*prof.step),zy(L,prof.z[i]));g.lineTo(dx(L,(i+1)*prof.step),zy(L,prof.z[i+1]));g.stroke();}
+  // hover / drag window
+  const d0=pdrag&&pdrag.kind==='elev'?pdrag.d0:hoverD;
+  if(d0!=null&&!(pdrag&&pdrag.kind==='cam')){const reach=+reachVal();g.fillStyle='rgba(0,189,255,0.10)';const xa=dx(L,d0-reach),xb=dx(L,d0+reach);g.fillRect(Math.max(L.left,xa),L.top,Math.min(L.right,xb)-Math.max(L.left,xa),L.eh);
+    g.strokeStyle='#111';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();g.moveTo(dx(L,d0),L.top);g.lineTo(dx(L,d0),L.top+L.eh+CAM_H+8);g.stroke();g.setLineDash([]);
+    g.fillStyle='#111';g.beginPath();g.arc(dx(L,d0),zy(L,zLap(d0)),5,0,7);g.fill();}
+  // camber lane
+  const ct=L.top+L.eh+18;g.fillStyle='#f6f5f1';g.fillRect(L.left,ct,L.right-L.left,CAM_H-14);
+  g.strokeStyle='#cfcdc6';g.beginPath();g.moveTo(L.left,cy(L,0));g.lineTo(L.right,cy(L,0));g.stroke();
+  g.fillStyle='#5d5d58';g.fillText('+'+CAM_MAX+'°',4,cy(L,CAM_MAX)+4);g.fillText('0°',4,cy(L,0)+4);g.fillText('−'+CAM_MAX+'°',4,cy(L,-CAM_MAX));
+  g.strokeStyle='#1f7a3a';g.lineWidth=2;g.beginPath();for(let x=L.left;x<=L.right;x+=2){const d=xd(L,x),y=cy(L,clamp(bankAt(d),-CAM_MAX,CAM_MAX));x===L.left?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();
+  camber.forEach((k,i)=>{const x=dx(L,k.d),y=cy(L,clamp(k.deg,-CAM_MAX,CAM_MAX));g.fillStyle=i===selCam?'#1f7a3a':'#fff';g.strokeStyle='#1f7a3a';g.lineWidth=2;g.beginPath();g.rect(x-5,y-5,10,10);g.fill();g.stroke();
+    if(i===selCam||(pdrag&&pdrag.kind==='cam'&&pdrag.i===i)){g.fillStyle='#111';g.fillText(k.deg.toFixed(1)+'° '+bankWord(k.deg,k.d),x+8,y-6);}});
+}
+function reachVal(){return pdrag&&pdrag.reach?pdrag.reach:currentReach;}
+let currentReach=120;
+function profPointer(){
+  pc.addEventListener('pointermove',ev=>{const L=profLayout(),r=pc.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
+    if(pdrag){
+      if(pdrag.kind==='elev'){const A=(pdrag.y0-y)/L.eh*(pv.hi-pv.lo);applyElev(A);}
+      else if(pdrag.kind==='cam'){camber[pdrag.i].deg=Math.round(ydeg(L,y)*2)/2;camber[pdrag.i].d=clamp(xd(L,x),0,P.L-1);sortCam(pdrag.i);refreshTrack();drawProfile();}
+      return;}
+    const inCam=y>L.top+L.eh+8;pc.style.cursor=inCam?(hitCam(L,x,y)>=0?'grab':'copy'):'ns-resize';
+    hoverD=inCam?null:xd(L,x);drawProfile();updateHud();});
+  pc.addEventListener('pointerleave',()=>{if(!pdrag){hoverD=null;drawProfile();}});
+  pc.addEventListener('pointerdown',ev=>{const L=profLayout(),r=pc.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;pc.setPointerCapture(ev.pointerId);pc.focus();
+    if(y>L.top+L.eh+8){let i=hitCam(L,x,y);beginEdit();
+      if(i<0){const d=Math.round(xd(L,x)),near=(a)=>camber.some(k=>{let g=Math.abs(k.d-a);g=Math.min(g,P.L-g);return g<60;});
+        // keep banking local: a new point gets flat points either side unless there are points close by already
+        for(const off of [-100,100]){const a=((d+off)%P.L+P.L)%P.L;if(!camber.some(k=>{let g=(k.d-d)*Math.sign(off);if(g<0) g+=P.L;return g>0&&g<150;})&&!near(a)) camber.push({d:a,deg:0});}
+        camber.push({d,deg:Math.round(ydeg(L,y)*2)/2});i=sortCam(camber.length-1);}
+      selCam=i;pdrag={kind:'cam',i};refreshTrack();drawProfile();return;}
+    selCam=-1;const d0=xd(L,x);beginEdit();pdrag={kind:'elev',d0,y0:y,reach:currentReach,weights:elevWeights(d0,currentReach),base:null};
+    pdrag.base=Float32Array.from(pdrag.weights.idx,k=>G.z[k]);for(const k of pdrag.weights.idx) touch(k);});
+  const up=()=>{if(!pdrag) return;const k=pdrag.kind;pdrag=null;endEdit(k==='elev'?'the elevation change':'the camber change');refreshTrack(true);};
+  pc.addEventListener('pointerup',up);pc.addEventListener('pointercancel',up);
+  pc.addEventListener('wheel',ev=>{if(ev.ctrlKey) return;ev.preventDefault();currentReach=clamp(Math.round(currentReach*(ev.deltaY>0?1.12:0.89)),25,800);updateReachLbl();drawProfile();},{passive:false});
+  pc.addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&selCam>=0){beginEdit();camber.splice(selCam,1);selCam=-1;endEdit('removing a camber point');refreshTrack(true);ev.preventDefault();}});
+}
+function updateReachLbl(){$('reachLbl').textContent='Scroll to set the stretch: ±'+currentReach+' m.';}
+function hitCam(L,x,y){for(let i=0;i<camber.length;i++){if(Math.abs(dx(L,camber[i].d)-x)<8&&Math.abs(cy(L,clamp(camber[i].deg,-CAM_MAX,CAM_MAX))-y)<9) return i;}return -1;}
+function sortCam(i){const k=camber[i];camber.sort((a,b)=>a.d-b.d);return camber.indexOf(k);}
+/* the cells an elevation drag moves, and by how much (1 at the centre of the stretch, easing to 0 at its ends and away from the road) */
+function elevWeights(d0,reach){
+  const L=P.L,idx=[],w=[];
+  for(let q=0;q<corr.idx.length;q++){
+    let dd=Math.abs(corr.d[q]-d0);dd=Math.min(dd,L-dd);if(dd>=reach) continue;
+    const wl=0.5+0.5*Math.cos(Math.PI*dd/reach);
+    const c=cAt(corr.d[q]),edge=(corr.lat[q]>=0?c.hl:c.hr)+8,a=Math.abs(corr.lat[q]);
+    const wt=a<=edge?1:1-smooth01((a-edge)/60);if(wt<=0) continue;
+    idx.push(corr.idx[q]);w.push(wl*wt);}
+  return {idx:Int32Array.from(idx),w:Float32Array.from(w)};
+}
+function applyElev(A){
+  const W_=pdrag.weights;let i0=1e9,j0=1e9,i1=-1,j1=-1;
+  for(let q=0;q<W_.idx.length;q++){const k=W_.idx[q];if(isNaN(pdrag.base[q])) continue;G.z[k]=pdrag.base[q]+A*W_.w[q];const i=k%G.nx,j=(k/G.nx)|0;if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j;}
+  if(i1>=0) updateTerrainMesh(i0,j0,i1,j1);
+  computeProfile();drawProfile();refreshTrack();
+  pdrag.A=A;
+}
+
+/* ---------------- HUD ---------------- */
+function updateHud(){
+  if(!prof) return;let gmax=0,gd=0;for(let i=0;i<prof.n;i++) if(Math.abs(prof.g[i])>Math.abs(gmax)){gmax=prof.g[i];gd=i*prof.step;}
+  let lo=Infinity,hi=-Infinity;for(const v of prof.z){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  const lim=P.maxGrad||8;
+  let h=`<b>${esc(P.name)}</b> · ${(P.L/1000).toFixed(2)} km<br>Height range on the lap: ${(hi-lo).toFixed(1)} m<br>Steepest: <b style="color:${Math.abs(gmax)>=lim?'#d7261e':'inherit'}">${Math.abs(gmax).toFixed(1)}%</b> at ${(gd/1000).toFixed(2)} km (your limit ${lim}%)`;
+  if(hoverD!=null) h+=`<br>At ${(hoverD/1000).toFixed(2)} km: ${zLap(hoverD).toFixed(1)} m, ${gLap(hoverD).toFixed(1)}%, camber ${bankAt(hoverD).toFixed(1)}°`;
+  if(mode!=='orbit') h+=`<br><span style="color:#5d5d58">${{raise:'Raise',lower:'Lower',flatten:'Flatten',smooth:'Smooth'}[mode]}: drag on the ground. Right-drag to move the view.</span>`;
+  else h+=`<br><span style="color:#5d5d58">Drag to turn, right-drag to move, scroll to zoom.</span>`;
+  $('hud').innerHTML=h;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function legend(){const lim=P.maxGrad||8;$('legend').innerHTML=$('cGrad').checked?`<b style="font-size:12px">Road gradient</b><span><i style="background:#38383d"></i>under ${lim/2}%</span><span><i style="background:#d99a1e"></i>${lim/2}–${lim}%</span><span><i style="background:#d7261e"></i>over ${lim}%</span>`:'';$('legend').hidden=!$('cGrad').checked;}
+
+/* ---------------- start ---------------- */
+function start(payload,builder){
+  P=payload;fromBuilder=builder;
+  document.title='Terrain · '+P.name+' · FastTrack';$('title').textContent=P.name;
+  const c=P.centre,n=c.length;C={n,d:new Float32Array(n),x:new Float32Array(n),y:new Float32Array(n),hl:new Float32Array(n),hr:new Float32Array(n),hx:new Float32Array(n),hy:new Float32Array(n)};
+  for(let i=0;i<n;i++){const r=c[i];C.d[i]=r[0];C.x[i]=r[1];C.y[i]=r[2];C.hl[i]=r[3];C.hr[i]=r[4];C.hx[i]=r[5];C.hy[i]=r[6];}
+  camber=(P.camber||[]).map(k=>({d:+k.d,deg:+k.deg})).sort((a,b)=>a.d-b.d);
+  G=P.terrain?decodeTerrain(P.terrain):flatTerrain();
+  if(!P.terrain) toast('This track had no terrain, so you’re starting from flat ground. Shape it with the brushes or the elevation line.');
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<n;i++){x0=Math.min(x0,C.x[i]);x1=Math.max(x1,C.x[i]);y0=Math.min(y0,C.y[i]);y1=Math.max(y1,C.y[i]);}
+  cx0=(x0+x1)/2;cy0=(y0+y1)/2;
+  computeProfile();let s=0;for(const v of prof.z) s+=v;zMid=s/prof.n;
+  buildCorridor();initScene();makeRing();buildTerrain();buildRoad();frameView();
+  onPointer();profPointer();updateReachLbl();legend();drawProfile();updateHud();
+  if(!builder){$('send').textContent='Download project terrain';$('send').title='Opened from the template. Open this editor from the builder (File → Shape terrain in 3D) to send changes back to a track.';}
+  $('loading').hidden=true;requestAnimationFrame(loop);
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('bRad').addEventListener('input',()=>{$('bRadV').textContent=$('bRad').value+' m';placeRing();});
+$('bStr').addEventListener('input',()=>{$('bStrV').textContent=$('bStr').value+'%';});
+$('cContours').addEventListener('change',()=>{uniforms.uContour.value=$('cContours').checked?1:0;});
+$('cGrad').addEventListener('change',()=>{buildRoad();legend();});
+$('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);
+document.addEventListener('keydown',ev=>{
+  if(ev.target&&(ev.target.tagName==='INPUT')) return;
+  const k=ev.key.toLowerCase();
+  if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();ev.shiftKey?redo():undo();return;}
+  if((ev.ctrlKey||ev.metaKey)&&k==='y'){ev.preventDefault();redo();return;}
+  if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
+  const m={v:'orbit',r:'raise',l:'lower',f:'flatten',s:'smooth'}[k];if(m) setMode(m);
+  if(k==='['){$('bRad').value=Math.max(5,+$('bRad').value-5);$('bRad').dispatchEvent(new Event('input'));}
+  if(k===']'){$('bRad').value=Math.min(200,+$('bRad').value+5);$('bRad').dispatchEvent(new Event('input'));}
+});
+$('send').addEventListener('click',()=>{
+  const out={type:'ft-terrain-save',docId:P.docId,name:P.name,terrain:encodeTerrain(),camber:camber.map(k=>({d:Math.round(k.d*100)/100,deg:k.deg}))};
+  if(fromBuilder&&window.opener&&!window.opener.closed){window.opener.postMessage(out,location.origin);$('send').disabled=true;$('send').textContent='Sending…';}
+  else{const blob=new Blob([JSON.stringify({terrain:out.terrain,camber:out.camber})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(P.name||'track').replace(/[^\w-]+/g,'-')+'-terrain.json';a.click();
+    if(fromBuilder) toast('The builder tab was closed, so the terrain was downloaded as a file instead.');}
+});
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data) return;
+  if(e.data.type==='ft-terrain-load'&&!P) start(e.data.payload,true);
+  if(e.data.type==='ft-terrain-saved'){$('send').disabled=false;$('send').textContent='Send back to the builder';
+    if(e.data.ok){dirty=false;toast('Sent. The builder has your new terrain and camber.');}else toast(e.data.msg||'The builder couldn’t take the changes.');}
+});
+window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue='';}});
+// opened from the builder? ask it for the track; otherwise use the template
+if(window.opener&&!window.opener.closed){try{window.opener.postMessage({type:'ft-terrain-ready'},location.origin);}catch(_){}}
+setTimeout(()=>{if(!P) fetch('template.json').then(r=>r.json()).then(p=>start(p,false)).catch(()=>{$('loading').textContent='Couldn’t load the track.';});},window.opener?1500:0);
+})();
+</script>
+</body>
+</html>

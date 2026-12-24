@@ -585,7 +585,7 @@ body.nopanel .panel{display:none}
   <div class="lib-head"><h3>Your tracks</h3></div>
   <div class="lib-list" id="libList"></div>
   <div class="lib-foot" id="libFoot"></div>
-  <div class="lib-files lib-set"><button class="btn solid" id="setOpen">Settings and track info</button></div>
+  <div class="lib-files lib-set"><button class="btn" id="terrOpen">Shape terrain in 3D</button><button class="btn solid" id="setOpen">Settings and track info</button></div>
   <div class="lib-guide"><button class="linkb" id="guideOpen">Show the quick guide</button></div>
 </div>
 <div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
@@ -854,7 +854,7 @@ function samplePiece(pc){
 /* ---------------- race layer: everything placed by distance along the race path ---------------- */
 function defaultRace(){return {loop:null,reversed:false,start:null,sectors:null,arrows:true,numbers:true,names_on:true,turnMin:15,names:{},cars:20,
   grid:{pole:'auto',first:8,gap:8},pit:{path:null,width:10,boxLen:14,depth:9,centre:null,flipSide:false},
-  kerbs:{on:true,maxR:250,width:1.5,off:{},place:'beyond',list:null},drs:[],widths:[],checks:{minR:10,minW:6,maxGrad:8},
+  kerbs:{on:true,maxR:250,width:1.5,off:{},place:'beyond',list:null},drs:[],widths:[],camber:[],checks:{minR:10,minW:6,maxGrad:8},
   runoff:{on:false,depth:35,tarmac:15,type:'mixed',maxR:300,barriers:true,off:{}},barriers:{on:true,list:null,type:'armco',surface:'grass',car:'gt',depth:35,verge:5},lines:{on:true,width:0.2},locked:false,ground:'auto'};}
 function cleanRace(r){
   const d=defaultRace(); if(!r||typeof r!=='object') return d;
@@ -890,6 +890,7 @@ function cleanRace(r){
   if(isFinite(ro.depth)) d.runoff.depth=clamp(+ro.depth,5,200); if(isFinite(ro.tarmac)) d.runoff.tarmac=clamp(+ro.tarmac,0,200);
   if(['mixed','tarmac','gravel'].includes(ro.type)) d.runoff.type=ro.type; if(isFinite(ro.maxR)) d.runoff.maxR=clamp(+ro.maxR,10,2000); d.runoff.off=offMap(ro.off);
   if(r.names&&typeof r.names==='object') for(const k in r.names) if(typeof r.names[k]==='string'&&r.names[k].trim()) d.names[k]=r.names[k].slice(0,60);
+  if(Array.isArray(r.camber)) d.camber=r.camber.slice(0,400).map(k=>k&&pt(k.pt)&&isFinite(k.deg)?{pt:pt(k.pt),deg:clamp(Math.round(+k.deg*10)/10,-25,25)}:null).filter(Boolean);
   if(Array.isArray(r.widths)) d.widths=r.widths.slice(0,400).map(k=>k&&pt(k.pt)&&isFinite(k.l)&&isFinite(k.r)?{pt:pt(k.pt),l:clamp(+k.l,0.5,40),r:clamp(+k.r,0.5,40),ease:k.ease==='linear'?'linear':'smooth',link:k.link!==false}:null).filter(Boolean);
   const ck=r.checks||{}; if(isFinite(ck.minR)) d.checks.minR=clamp(+ck.minR,0,500); if(isFinite(ck.minW)) d.checks.minW=clamp(+ck.minW,0,60); if(isFinite(ck.maxGrad)) d.checks.maxGrad=clamp(+ck.maxGrad,0,50);
   return d;
@@ -996,6 +997,17 @@ function computeRace(){
     return {a:k0.a+(k1.a-k0.a)*e,b:k0.b+(k1.b-k0.b)*e};
   };
   const hwT=sv=>{const h=hw(sv);return rev?{l:h.b,r:h.a}:{l:h.a,r:h.b};};
+  /* camber: keyframes along the track, degrees, + = the line's left edge higher */
+  const ckf=(r.camber||[]).map(k=>({s:lineProject(line,k.pt).s,deg:k.deg})).sort((x,y)=>x.s-y.s);
+  const bank=sv=>{
+    const m=ckf.length;if(!m) return 0;if(m===1) return ckf[0].deg;
+    sv=lineMod(line,sv);let j=-1;for(let q=0;q<m;q++) if(ckf[q].s<=sv) j=q;
+    let k0,k1,u;
+    if(p.closed){k0=j<0?ckf[m-1]:ckf[j];k1=j<0?ckf[0]:ckf[(j+1)%m];let span=k1.s-k0.s;if(span<=0) span+=L;let dd=sv-k0.s;if(dd<0) dd+=L;u=span>0?dd/span:0;}
+    else{if(j<0) return ckf[0].deg;if(j>=m-1) return ckf[m-1].deg;k0=ckf[j];k1=ckf[j+1];u=(sv-k0.s)/((k1.s-k0.s)||1);}
+    return k0.deg+(k1.deg-k0.deg)*smooth01(u);
+  };
+  const bankT=sv=>rev?-bank(sv):bank(sv);   // + = left of travel higher
   /* grid: slots behind the start line, staggered, pole on the inside of T1 unless set */
   const W=state.doc.width,N=r.cars||0,gr=r.grid;
   let pole=gr.pole;
@@ -1084,7 +1096,7 @@ function computeRace(){
   const prof=lineProfile(line,'race:'+p.id);
   const drs=(r.drs||[]).map((zn,i)=>({i,dDet:dOf(lineProject(line,zn.d).s),dAct:dOf(lineProject(line,zn.a).s),dEnd:dOf(lineProject(line,zn.e).s)}));
   return {p,b,line,L,s0,rev,fs,order,turns,closed:p.closed,cwGeo,clockwise:p.closed?(cwGeo!==rev):null,sectors,sectorLens,dist,travelTan,grid,gridAvail,gridNeed,pole,pit,
-    sOf,dOf,entryS,exitS,outward,kerbs,runoffs,barriers,drs,hw,hwT,wkf,varW:wkf.length>0,prof,zAt:prof?(sv=>prof.at(lineMod(line,sv))):null,gAt:prof?(sv=>prof.gAt(lineMod(line,sv))):null};
+    sOf,dOf,entryS,exitS,outward,kerbs,runoffs,barriers,drs,hw,hwT,wkf,varW:wkf.length>0,bankT,ckf,prof,zAt:prof?(sv=>prof.at(lineMod(line,sv))):null,gAt:prof?(sv=>prof.gAt(lineMod(line,sv))):null};
 }
 function autoDrs(){
   const R=state.race,r=state.doc.race; if(!R) return false;
@@ -2074,7 +2086,8 @@ const GROUND_KINDS=[['grass','Grass'],['gravel','Gravel'],['tarmac','Tarmac'],['
 function groundPick(){
   const r=state.doc.race; if(!r) return '';
   return `<h3>Default ground</h3><div class="seg wide" role="group" aria-label="Default ground">${GROUND_KINDS.map(([v,l])=>`<button data-act="ground:${v}" aria-pressed="${r.ground===v}">${l}</button>`).join('')}</div>
-    <p class="lead">${r.ground==='auto'?'Grass in the open, pavement next to buildings.':'Everywhere you haven\u2019t filled is '+r.ground+'.'} Paint other ground on top with Fill (F).</p>`;
+    <p class="lead">${r.ground==='auto'?'Grass in the open, pavement next to buildings.':'Everywhere you haven\u2019t filled is '+r.ground+'.'} Paint other ground on top with Fill (F).</p>
+    <button class="btn" data-act="terrain">Shape hills and camber in 3D</button>`;
 }
 function settingsHTML(){
   const r=state.doc.race;
@@ -3015,6 +3028,7 @@ $('ctx').addEventListener('click',e=>{
   if(act.startsWith('go:')){const g=act.slice(3);if(g.startsWith('sec:')) setSection(g.slice(4)); else if(g.startsWith('grp:')){state.grp[g.slice(4)]=true;setSection('race');}return;}
   if(act==='dlAnyway'){const w=state.dlGate==='ac'?'ac':'pack';state.dlGate=false;state.dlAnyway=true;$('dlMenu').querySelector(`[data-dl="${w}"]`).click();return;}
   if(act.startsWith('dl:')){const b=document.querySelector(`#dlMenu [data-dl="${act.slice(3)}"]`);if(b) b.click();return;}
+  if(act==='terrain'){openTerrain();return;}
   if(act.startsWith('ground:')&&state.doc.race){state.doc.race.ground=act.slice(7);commit();ctxKey='';render();return;}
   if(act==='finish'){state.penPath=null;}
   else if(act==='closePath'){const ap=getPath(state.penPath);if(ap&&ap.nodes.length>=3){ap.closed=true;state.penPath=null;commit();}}
@@ -3625,6 +3639,52 @@ if(!ftReady()){
   const mi=$('dlMenu').querySelector('[data-dl="ac"]');mi.querySelector('span').textContent='Coming soon: a folder you drag straight into the game';mi.querySelector('#acGate').hidden=true;mi.disabled=true;
 }
 
+
+/* ---------------- 3D terrain editor (terrain/ page) ----------------
+   Opens in a new tab with this track. It edits the terrain grid (hills, the elevation along the lap) and
+   camber, then sends them back here. */
+let terrWin=null,terrDoc=null,terrUndo=null;
+function terrainPayload(){
+  const R=state.race,r=state.doc.race,doc=state.doc;
+  if(!R||!R.closed){toast('Make a closed loop the race track first.');return null;}
+  const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,P=q=>[r2(q[0]),r2(q[1])],centre=[];
+  for(let d=0;d<R.L;d+=1){const sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),h=R.hwT(sv);centre.push([r2(d),r2(at.pt[0]),r2(at.pt[1]),r2(h.l),r2(h.r),r3(t[0]),r3(t[1])]);}
+  const kw=r.kerbs.width,kerbs=R.kerbs.flatMap(k=>kerbBandPolys(R,k,kw,1).map(q=>({type:q.b.t,inner:q.inner.map(P),outer:q.outer.map(P)})));
+  let pit=null;if(R.pit){const PT=R.pit,pl=[];for(let d=0;d<PT.line.L;d+=2){const at=lineAt(PT.line,d);pl.push(P(at.pt));}pit={pts:pl,width:PT.width};}
+  const camber=(R.ckf||[]).map(k=>({d:r2(R.dOf(k.s)),deg:R.bankT(k.s)}));
+  const ref=state.ref&&state.ref.data;
+  return {docId:doc.id,name:doc.name,width:doc.width,L:R.L,centre,kerbs,pit,camber,maxGrad:r.checks.maxGrad||8,ground:r.ground||'grass',
+    origin:ref&&ref.origin||null,terrain:ref&&ref.terrain||null};
+}
+function openTerrain(){
+  const pl=terrainPayload();if(!pl) return;
+  terrDoc=pl.docId;
+  terrWin=window.open('terrain/','ft-terrain');
+  if(!terrWin){toast('Your browser blocked the new tab. Allow pop-ups for this site and try again.');return;}
+  toast('Opening the 3D terrain editor in a new tab…');
+  window.__terrPayload=pl;
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||typeof e.data!=='object') return;
+  const m=e.data;
+  if(m.type==='ft-terrain-ready'&&window.__terrPayload&&e.source){e.source.postMessage({type:'ft-terrain-load',payload:window.__terrPayload},location.origin);return;}
+  if(m.type==='ft-terrain-save'){
+    if(m.docId!==state.doc.id){e.source&&e.source.postMessage({type:'ft-terrain-saved',ok:false,msg:'The builder has a different track open now. Open '+(m.name||'that track')+' there, then send it again.'},location.origin);return;}
+    const R=state.race,old=state.ref&&state.ref.data?JSON.parse(JSON.stringify(state.ref.data)):null,oldCamber=JSON.parse(JSON.stringify(state.doc.race.camber||[]));
+    const base=old||{origin:null,attribution:'',layers:[]};
+    const nref=cleanRef({...base,layers:base.layers||[],terrain:m.terrain});
+    if(!nref){e.source&&e.source.postMessage({type:'ft-terrain-saved',ok:false,msg:'That terrain didn’t come through properly.'},location.origin);return;}
+    state.doc.race.camber=(m.camber||[]).filter(k=>isFinite(k.d)&&isFinite(k.deg)).slice(0,400).map(k=>{const sv=R.sOf(k.d),deg=clamp(Math.round(k.deg*10)/10,-25,25);return {pt:lineAt(R.line,sv).pt.map(v=>Math.round(v*100)/100),deg:state.doc.race.reversed?-deg:deg};});
+    state.doc.hasRef=true;profCache.clear();setRef(state.doc.id,nref);refPut(state.doc.id,nref);commit();scheduleSave();
+    terrUndo={ref:old,camber:oldCamber,docId:state.doc.id};
+    e.source&&e.source.postMessage({type:'ft-terrain-saved',ok:true},location.origin);
+    toast('Terrain and camber updated from the 3D editor.',{label:'Undo',fn:()=>{
+      if(!terrUndo||terrUndo.docId!==state.doc.id) return;
+      state.doc.race.camber=terrUndo.camber;profCache.clear();
+      if(terrUndo.ref){setRef(state.doc.id,terrUndo.ref);refPut(state.doc.id,terrUndo.ref);}else{setRef(state.doc.id,null);refDel(state.doc.id);state.doc.hasRef=false;}
+      commit();scheduleSave();terrUndo=null;toast('Terrain change undone.');}});
+  }
+});
 /* ---------------- quick guide (first visit, and File > Show the quick guide) ---------------- */
 const GUIDE=[
   {sel:'.tb[data-tool="pen"]',t:'Draw your track',b:'Pick the Pen (P). Click to place corners, click and drag for curves, and click the first point to close the loop.'},
@@ -3655,6 +3715,7 @@ function guideShow(i){
 }
 function guideEnd(){$('guide').hidden=true;gi=-1;try{localStorage.setItem('ft.guide','done');}catch(_){}}
 $('guideOpen').addEventListener('click',()=>guideShow(0));
+$('terrOpen').addEventListener('click',()=>{closeMenus();openTerrain();});
 document.addEventListener('keydown',e=>{if(gi<0) return;if(e.key==='Escape'){e.stopPropagation();guideEnd();}else if(e.key==='ArrowRight'&&gi<GUIDE.length-1) guideShow(gi+1);else if(e.key==='ArrowLeft'&&gi>0) guideShow(gi-1);},true);
 window.addEventListener('resize',()=>{if(gi>=0) guideShow(gi);});
 /* menus: Tracks and Download */
@@ -3939,7 +4000,7 @@ async function buildTrackPack(){
   const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,P=q=>[r2(q[0]),r2(q[1])];
   const zAt=sv=>R.zAt?r2(R.zAt(sv)):0;
   const L=R.L,centre=[];
-  for(let d=0;d<L;d+=1){const sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),h=R.hwT(sv);centre.push([r2(d),r2(at.pt[0]),r2(at.pt[1]),zAt(sv),r2(h.l),r2(h.r),r3(t[0]),r3(t[1])]);}
+  for(let d=0;d<L;d+=1){const sv=R.sOf(d),at=lineAt(R.line,sv),t=R.travelTan(sv),h=R.hwT(sv);centre.push([r2(d),r2(at.pt[0]),r2(at.pt[1]),zAt(sv),r2(h.l),r2(h.r),r3(t[0]),r3(t[1]),Math.round(R.bankT(sv)*10)/10]);}
   const frac=d=>r3((((d%L)+L)%L)/L);
   const turns=R.turns.map(t=>({n:t.n,name:t.name||'',dir:t.dir.toLowerCase(),deg:Math.round(t.deg),minRadius:r2(t.minR),from:r2(t.dS),to:r2(t.dE)}));
   const kerbs=R.kerbs.map(k=>{const kw=r.kerbs.width,bs=kbBands(k,kw),BP=kerbBandPolys(R,k,kw,1);
@@ -3962,7 +4023,7 @@ async function buildTrackPack(){
   const spec={format:'circuit-track-pack',version:1,key:doc.key,name:doc.name,generator:'Circuit Track Editor',
     frame:{units:'metres',x:'east',y:'south (map down)',z:'up (height above sea level when terrain is loaded)',origin:ref&&ref.origin||null},
     length:r2(L),direction:R.clockwise?'clockwise':'anticlockwise',width:{min:r2(wr[0]),max:r2(wr[1])},
-    centrelineColumns:['distance','x','y','z','leftHalfWidth','rightHalfWidth','headingX','headingY'],centreline:centre,
+    centrelineColumns:['distance','x','y','z','leftHalfWidth','rightHalfWidth','headingX','headingY','bankDeg'],centreline:centre,
     start:{distance:0,...slot(lineAt(R.line,R.s0).pt,R.travelTan(R.s0))},
     sectors:(R.sectors||[]).map(sv=>r2(R.dOf(sv))).sort((a,b)=>a-b),
     turns,kerbs,kerbWidth:r.kerbs.width,runoff:ROs,grid,pit,drs,shapes,

@@ -78,7 +78,11 @@ class Track:
     def __init__(s, T):
         s.T = T
         C = np.array(T['centreline'], float)
-        s.d, s.x, s.y, s.z, s.hl, s.hr, s.hx, s.hy = C.T
+        s.d, s.x, s.y, s.z, s.hl, s.hr, s.hx, s.hy = C.T[:8]
+        cols = T.get('centrelineColumns') or []
+        # camber: degrees, + = left of travel higher (0 for older packs)
+        s.bank = np.radians(C[:, cols.index('bankDeg')]) if 'bankDeg' in cols else np.zeros(len(C))
+        s.tb = np.tan(s.bank)
         s.L = T['length']; s.n = len(C)
         s.nl = np.stack([s.hy, -s.hx], 1)            # left of travel, in the pack frame (y south)
         s.P = np.stack([s.x, s.y], 1)
@@ -104,7 +108,14 @@ class Track:
         dist = np.mod(dist, s.L)
         f = lambda a: np.interp(dist, s.d, a)
         hx, hy = f(s.hx), f(s.hy); m = np.hypot(hx, hy); hx, hy = hx / m, hy / m
-        return dict(x=f(s.x), y=f(s.y), z=f(s.z), hl=f(s.hl), hr=f(s.hr), hx=hx, hy=hy)
+        return dict(x=f(s.x), y=f(s.y), z=f(s.z), hl=f(s.hl), hr=f(s.hr), hx=hx, hy=hy, tb=f(s.tb))
+
+    def surface_z(s, Q):
+        """road surface height at points (nearest centreline sample, banked; flat beyond the edges)"""
+        Q = np.asarray(Q, float)
+        _, ii = s.kd.query(Q)
+        lat = ((Q - s.P[ii]) * s.nl[ii]).sum(1)
+        return s.z[ii] + np.clip(lat, -s.hr[ii], s.hl[ii]) * s.tb[ii], ii, lat
 
     def road_info(s, X, Y):
         """for points: (beyond-edge distance w, road z there, flat-zone width) using the nearest track or pit sample"""
@@ -114,7 +125,7 @@ class Track:
         lat = (rel * s.nl[ii]).sum(1)
         left = lat >= 0
         w = np.where(left, lat - s.hl[ii], -lat - s.hr[ii])
-        zr = s.z[ii]
+        zr = s.z[ii] + np.clip(lat, -s.hr[ii], s.hl[ii]) * s.tb[ii]     # edge height when banked
         flat = FLAT + np.where(left, s.kl[ii], s.kr[ii])
         if s.pit:
             pd, pi = s.pit['kd'].query(Q)
@@ -295,7 +306,7 @@ def build(T, root, out, folder):
     chunk = 100; k = 0
     for i0 in range(0, n, chunk):
         idx = [(i % n) for i in range(i0, min(i0 + chunk, n) + 1)]
-        V, F, UV = strip(Lft[idx], Rgt[idx], A['z'][idx], A['z'][idx], u_len=8.0)
+        V, F, UV = strip(Lft[idx], Rgt[idx], A['z'][idx] + A['hl'][idx] * A['tb'][idx], A['z'][idx] - A['hr'][idx] * A['tb'][idx], u_len=8.0)
         k += 1; add(f'{k}ROAD', V, F, ('strip', UV), 'road')
     # white lines (visual only)
     wl = T.get('whiteLines') or {}
@@ -303,7 +314,7 @@ def build(T, root, out, folder):
     for side in ('left', 'right'):
         pl = np.array(wl.get(side) or [], float)
         if len(pl) < 2: continue
-        _, ii = trk.kd.query(pl); zz = trk.z[ii] + 0.012
+        zz = trk.surface_z(pl)[0] + 0.012
         t = np.gradient(pl, axis=0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
         nl = np.stack([t[:, 1], -t[:, 0]], 1) * (lw / 2)
         V, F, UV = strip(pl + nl, pl - nl, zz, zz, u_len=4.0, v_width=lw)
@@ -315,7 +326,7 @@ def build(T, root, out, folder):
         for b in kb.get('bands', []):
             inner = np.array(b['inner'], float); outer = np.array(b['outer'], float)
             if len(inner) < 2 or len(inner) != len(outer): continue
-            _, ii = trk.kd.query(inner); zb = trk.z[ii]
+            zb = trk.surface_z(inner)[0]
             typ = b['type']
             if typ == 'sausage':
                 mid = (inner + outer) / 2
@@ -341,7 +352,7 @@ def build(T, root, out, folder):
         dd, ii = trk.kd.query(PC)
         lat = ((PC - trk.P[ii]) * trk.nl[ii]).sum(1)
         on = np.abs(lat) < np.maximum(trk.hl[ii], trk.hr[ii]) + p['hw']
-        zz = np.where(on, np.minimum(zz, trk.z[ii] - 0.015), zz)
+        zz = np.where(on, np.minimum(zz, trk.surface_z(PC)[0] - 0.015), zz)
         V, F, UV = strip(PC + nl * p['hw'], PC - nl * p['hw'], zz, zz, u_len=8.0)
         add('1PIT', V, F, ('strip', UV), 'pit')
         boxes = p['raw'].get('boxes') or []
@@ -439,7 +450,7 @@ def build(T, root, out, folder):
     def heading_of(h):   # pack heading (x east, y south) -> Blender angle
         return math.atan2(-h[1], h[0])
     for g in T.get('grid', []):
-        E.append((f"AC_START_{g['n'] - 1}", g['x'], g['y'], g['z'] + 0.3, heading_of(g['heading'])))
+        E.append((f"AC_START_{g['n'] - 1}", g['x'], g['y'], max(g['z'], float(trk.surface_z([[g['x'], g['y']]])[0][0])) + 0.3, heading_of(g['heading'])))
     if trk.pit:
         for b in trk.pit['raw'].get('boxes') or []:
             E.append((f"AC_PIT_{b['n'] - 1}", b['x'], b['y'], b['z'] + 0.3, heading_of(b['heading'])))
@@ -473,7 +484,7 @@ def build(T, root, out, folder):
     dd, ii = trk.kd.query(np.stack([lx, ly], 1))
     lat = ((np.stack([lx, ly], 1) - trk.P[ii]) * trk.nl[ii]).sum(1)
     sideL = trk.hl[ii] - lat; sideR = trk.hr[ii] + lat
-    lz = trk.z[ii] + 0.0
+    lz = trk.z[ii] + np.clip(lat, -trk.hr[ii], trk.hl[ii]) * trk.tb[ii]
     sst = trk.d[ii]; first = int(np.argmin(np.mod(sst - st, trk.L)))
     order = np.r_[first:m, 0:first]
     write_ai(os.path.join(tf, 'ai', 'fast_lane.ai'), to_ac(lx[order], ly[order], lz[order]), sideL[order], sideR[order])
