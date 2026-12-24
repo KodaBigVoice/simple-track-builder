@@ -121,6 +121,47 @@ body.lblon .toolbar:hover .lblhide{display:flex}
 .gcard .gbtns .linkb{margin-right:auto}
 .gdots{display:flex;gap:5px}.gdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdots i.on{background:var(--ink)}
 .lib-guide{padding:0 14px 12px;display:flex;justify-content:center}
+.acctb{margin-left:8px;height:40px;padding:0 12px;border:1px solid var(--line);font-weight:600;gap:6px}
+.acctb:hover{border-color:var(--ink)}
+@media (max-width:1500px){ .acctb .sitxt{display:none} .acctb{padding:0 10px} }
+@media (max-width:1300px){ .acctb{padding:0 8px;margin-left:4px} }
+.acctb .avatar{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700}
+.acctb:has(.avatar){padding:0 7px;border-color:transparent}
+.acctmenu{position:fixed;width:280px;z-index:40}
+.acctmenu .acct{padding:14px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.acctmenu .row{display:flex;gap:8px}
+.rail button.busy svg{animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(2px)}}
+.jobs{position:fixed;right:70px;bottom:20px;width:340px;max-height:min(60vh,520px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.22);z-index:45}
+body:not(.nopanel) .jobs{right:340px}
+.jobs[hidden]{display:none}
+.jobs .jh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.jobs ul{list-style:none;margin:0;padding:0;overflow-y:auto}
+.job{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.job .jt{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.job .jt small{font-size:12px;color:var(--muted)}
+.job.failed .jt small{color:var(--accent)}
+.job .btn{align-self:flex-start}
+.jempty{padding:16px 14px;color:var(--muted);font-size:13px}
+.jnote{margin:0;padding:10px 14px;font-size:12px;color:var(--muted)}
+.prog2{height:6px;background:var(--line)}
+.prog2 i{display:block;height:100%;background:var(--ink);transition:width 1s linear}
+.readypop{position:fixed;right:70px;bottom:20px;width:340px;background:var(--panel);color:var(--ink);border:2px solid #1f7a3a;box-shadow:0 16px 40px rgba(0,0,0,.25);padding:14px 16px;z-index:46;display:flex;flex-direction:column;gap:8px}
+body:not(.nopanel) .readypop{right:340px}
+.readypop[hidden]{display:none}
+.readypop .rp-h{display:flex;align-items:center;gap:8px;font-size:15px}
+.readypop .rp-h .pclose{margin-left:auto;width:30px;height:30px;margin-right:-6px}
+.readypop p{margin:0;font-size:13px;line-height:1.45}
+.readypop code{font-size:12px}
+.okdot,.nodot{width:10px;height:10px;border-radius:50%;background:#1f7a3a;flex:none;display:inline-block}
+.nodot{background:var(--accent)}
+.readypop:has(.nodot){border-color:var(--accent)}
+.jobchip{position:fixed;right:70px;bottom:20px;z-index:44;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;background:var(--ink);color:var(--bg);border:0;font:600 13px var(--f-ui,inherit);cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+body:not(.nopanel) .jobchip{right:340px}
+.jobchip[hidden]{display:none}
+.jobs:not([hidden])~.jobchip,.readypop:not([hidden])~.jobchip{display:none}
+.spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 .st1{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tright{display:flex;gap:2px;position:sticky;right:0;margin-left:auto;padding-left:0;background:var(--bg);z-index:2}
 @media (max-width:1620px){ #zoomOut,#zoomIn{display:none} }
@@ -489,6 +530,7 @@ body.nopanel .panel{display:none}
       <button class="tb export" id="dlBtn" data-menu="dlMenu" aria-expanded="false" aria-haspopup="true" aria-label="Download" data-tip="Download: project file, drawing or Track Pack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg><span>Download</span><i class="dldot" id="dlDot" hidden></i></button>
       <div class="tright">
       <button class="tb setupb" id="panelBtn" aria-expanded="true" aria-controls="panel" aria-pressed="true" data-tip="Hide Track setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16"></rect><path d="M14 4v16"></path><path class="fillcol" d="M14 4h7v16h-7z" stroke="none"></path></svg><span>Track setup</span></button>
+      <button class="tb acctb" id="acctBtn" hidden aria-haspopup="true" data-menu="acctMenu"><span>Sign in</span></button>
       </div>
     </nav>
     <div class="stage-wrap" id="stageWrap">
@@ -506,7 +548,7 @@ body.nopanel .panel{display:none}
     </div>
   </div>
 
-<nav class="rail" id="rail" aria-label="Track setup sections"><button data-rail="race" data-tip="Race setup" aria-label="Open Race setup"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3h12v8H4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 3h3v2.7H4zM10 3h3v2.7h-3zM7 5.7h3v2.6H7zM13 5.7h3v2.6h-3zM4 8.3h3V11H4zM10 8.3h3V11h-3z" fill="currentColor"/></svg></button><button data-rail="kerbs" data-tip="Kerbs" aria-label="Open Kerbs"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="var(--sbg,#fff)" stroke-width="3.2" stroke-dasharray="2.6 2.6"/></svg></button><button data-rail="runoff" data-tip="Surroundings" aria-label="Open Surroundings"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 17V12M6 12L2.5 12 6 3l3.5 9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 17h7M11 13.5h7M12.5 17v-3.5M16.5 17v-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button data-rail="ready" data-tip="Race-ready" aria-label="Open Race-ready"><span class="rbadge no" id="railReady"></span></button><button data-rail="settings" data-tip="Settings and track info" aria-label="Open settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button></nav>
+<nav class="rail" id="rail" aria-label="Track setup sections"><button data-rail="race" data-tip="Race setup" aria-label="Open Race setup"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3h12v8H4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 3h3v2.7H4zM10 3h3v2.7h-3zM7 5.7h3v2.6H7zM13 5.7h3v2.6h-3zM4 8.3h3V11H4zM10 8.3h3V11h-3z" fill="currentColor"/></svg></button><button data-rail="kerbs" data-tip="Kerbs" aria-label="Open Kerbs"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/><path d="M2 15C7 14 12 10 15 4" fill="none" stroke="var(--sbg,#fff)" stroke-width="3.2" stroke-dasharray="2.6 2.6"/></svg></button><button data-rail="runoff" data-tip="Surroundings" aria-label="Open Surroundings"><svg class="si" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 17V12M6 12L2.5 12 6 3l3.5 9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 17h7M11 13.5h7M12.5 17v-3.5M16.5 17v-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button data-rail="ready" data-tip="Race-ready" aria-label="Open Race-ready"><span class="rbadge no" id="railReady"></span></button><button data-rail="jobs" data-tip="Your downloads" aria-label="Your downloads"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg><i class="rdot" hidden></i></button></nav>
   <aside class="panel" id="panel" aria-label="Circuit">
     <div class="summary">
       <div class="namerow"><input class="name" id="trackName" value="Untitled circuit" aria-label="Track name" spellcheck="false"><button class="pclose" id="panelClose" aria-label="Close Track setup" data-tip="Close Track setup"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
@@ -545,7 +587,6 @@ body.nopanel .panel{display:none}
   <div class="lib-foot" id="libFoot"></div>
   <div class="lib-files lib-set"><button class="btn solid" id="setOpen">Settings and track info</button></div>
   <div class="lib-guide"><button class="linkb" id="guideOpen">Show the quick guide</button></div>
-  <div class="acct" id="acct" hidden></div>
 </div>
 <div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
   <button class="mi acmi" role="menuitem" data-dl="ac"><b>Assetto Corsa track</b><span>.zip · drag the folder into content/tracks</span><span class="gate" id="acGate"></span></button>
@@ -606,6 +647,10 @@ body.nopanel .panel{display:none}
   </div>
 </div>
 <div class="guide" id="guide" hidden><div class="ghole" id="ghole"></div><div class="gcard" id="gcard" role="dialog" aria-live="polite" aria-labelledby="gTitle"></div></div>
+<div class="menu acctmenu" id="acctMenu" hidden></div>
+<section class="jobs" id="jobsPanel" hidden aria-label="Your downloads"><div class="jh"><b>Your downloads</b><button class="pclose" id="jobsClose" aria-label="Close downloads"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><ul id="jobsList"></ul><p class="jnote">Downloads are kept until you close or reload this page. Re-downloading an unlocked track is always free.</p></section>
+<div class="readypop" id="readyPop" hidden role="status" aria-live="polite"></div>
+<button class="jobchip" id="jobChip" hidden></button>
 <div class="fly" id="fly" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -3211,7 +3256,7 @@ function railState(bad,none){
 }
 function secStatus(){
   const R=state.race,r=state.doc.race,set=(k,t,bad)=>{const el=$('ss-'+k);if(!el) return;if(el.textContent!==t) el.textContent=t;el.classList.toggle('bad',!!bad);};
-  if(!R||!r){railState(1,true);$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('panelBtn').classList.add('todo');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');$('acGate').textContent='Make a race track first (Track setup)';$('acGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
+  if(!R||!r){railState(1,true);$('dlDot').hidden=true;$('dlBtn').classList.add('notready');$('panelBtn').classList.add('todo');$('packGate').textContent='Make a race track first (Track setup)';$('packGate').classList.add('bad');set('race','No race track yet',false);set('kerbs','Needs a race track');set('runoff','Needs a race track');set('ready','Not started');return;}
   set('race',r.start?r.cars+' cars':'No start line',!r.start);
   set('kerbs',r.kerbs.on?R.kerbs.length+' kerb'+(R.kerbs.length===1?'':'s'):'Hidden');
   const nb=r.barriers.on&&r.barriers.list?r.barriers.list.length:0;
@@ -3219,7 +3264,7 @@ function secStatus(){
   const bad=readyItems(true).filter(x=>x.st==='no').length;
   set('ready',bad?bad+' thing'+(bad===1?'':'s')+' to fix':'Ready to race',bad);
   railState(bad);
-  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('rdPack').classList.toggle('solid',!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);$('acGate').textContent=pg.textContent;$('acGate').classList.toggle('bad',!!bad);
+  $('dlDot').hidden=!bad;$('dlBtn').classList.toggle('notready',!!bad);$('rdPack').classList.toggle('solid',!bad);$('panelBtn').classList.toggle('todo',!!bad);const pg=$('packGate');pg.textContent=bad?bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready)':'Race-ready';pg.classList.toggle('bad',!!bad);
   if(!bad) state.dlGate=false;
 }
 $('secs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b) setSection(b.dataset.sec);});
@@ -3360,34 +3405,22 @@ const TOOL_CARDS={
 })();
 
 /* ---------------- accounts and the Assetto Corsa download ----------------
-   Fill these in once the Supabase project and the Render server exist (see server/README.md).
-   Until then the Assetto Corsa download says it isn't switched on yet. */
+   Sign in once (account button, top right). Downloads build on the server in the background:
+   the downloads list (arrow at the bottom of the side strip, or the chip in the corner) shows progress,
+   and a pop-up says when one is ready to save. */
 const FT_CONFIG={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329',server:'https://fasttrack-export.onrender.com'};
 const FT=(()=>{let o={...FT_CONFIG};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
 const ftReady=()=>!!(FT.supabaseUrl&&FT.supabaseAnonKey&&FT.server);
-const ftFromLink=/access_token=|[?&]code=/.test(location.hash+location.search);   // this tab was opened by the sign-in email
-/* "Download for Assetto Corsa" waiting for a sign-in, shared by every tab: only the tab the email link opens carries it out */
-const PENDING_KEY='ft.pendingAC';
-function setPending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify({doc:state.doc.id,at:Date.now()}));}catch(_){}}
-function takePending(){try{const p=JSON.parse(localStorage.getItem(PENDING_KEY)||'null');localStorage.removeItem(PENDING_KEY);return p&&Date.now()-p.at<60*60e3?p:null;}catch(_){return null;}}
-function resumeAfterSignIn(){
-  if(ftFromLink){
-    const p=takePending();if(!p) return;
-    if(p.doc!==state.doc.id){const it=localLib()[p.doc];if(it) openItem({...it,id:p.doc});}
-    setTimeout(downloadAC,300);
-  }else if(state.pendingAC){
-    state.pendingAC=false;
-    authBody('<p><b>You’re signed in.</b></p><p>Your download carries on in the tab the email link opened. You can close this message.</p>');$('authTitle').textContent='Signed in';
-  }
-}
-let sb=null,sbLoading=null,ftUser=null,ftStatus=null;
+const ftURL=p=>FT.server.replace(/\/$/,'')+p;
+let sb=null,sbLoading=null,ftUser=null,ftStatus=null,ftChecked={};
 function loadSupabase(){
   if(sb) return Promise.resolve(sb);
   if(!ftReady()) return Promise.resolve(null);
   if(!sbLoading) sbLoading=new Promise((res,rej)=>{
     const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
     sc.onload=()=>{try{sb=window.supabase.createClient(FT.supabaseUrl,FT.supabaseAnonKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
-      sb.auth.onAuthStateChange((ev,session)=>{ftUser=session&&session.user||null;ftStatus=null;renderAcct();if(ftUser) refreshStatus();if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&ftUser) resumeAfterSignIn();});
+      sb.auth.onAuthStateChange((ev,session)=>{const was=ftUser&&ftUser.id;ftUser=session&&session.user||null;
+        renderAcct();if((ftUser&&ftUser.id)!==was){ftStatus=null;ftChecked={};renderAcct();if(ftUser){refreshStatus();if(ev==='SIGNED_IN'&&!$('authDlg').hidden){closeAuth();toast('Signed in as '+ftUser.email+'.');}}}});
       res(sb);}catch(e){rej(e);}};
     sc.onerror=()=>rej(new Error('Couldn’t load sign-in. Check your connection.'));document.head.appendChild(sc);});
   return sbLoading;
@@ -3395,33 +3428,71 @@ function loadSupabase(){
 async function ftToken(){if(!sb) return null;const {data}=await sb.auth.getSession();return data.session?data.session.access_token:null;}
 async function refreshStatus(){
   const t=await ftToken();if(!t) return;
-  try{const r=await fetch(FT.server.replace(/\/$/,'')+'/status',{headers:{Authorization:'Bearer '+t}});if(r.ok){ftStatus=await r.json();renderAcct();}}catch(_){}
+  try{const r=await fetch(ftURL('/status'),{headers:{Authorization:'Bearer '+t}});if(r.ok){ftStatus=await r.json();renderAcct();}}catch(_){}
+}
+/* what the Download menu says for the open track */
+async function checkThisTrack(){
+  const el=$('acGate');if(!ftReady()||!el) return;
+  const R=state.race,bad=!R?1:readyItems(true).filter(x=>x.st==='no').length;
+  let txt,cls='';
+  if(!ftUser){txt='Sign in to download';cls='';}
+  else{
+    const k=state.doc.key,c=ftChecked[k];
+    if(!c||Date.now()-c.at>60e3){
+      el.textContent='Checking…';
+      const t=await ftToken();
+      try{const r=await fetch(ftURL('/check?key='+encodeURIComponent(k)+'&name='+encodeURIComponent(state.doc.name)),{headers:{Authorization:'Bearer '+t}});
+        ftChecked[k]={at:Date.now(),v:r.ok?await r.json():null};}catch(_){ftChecked[k]={at:Date.now(),v:null};}
+    }
+    const v=ftChecked[k].v;
+    if(!v) txt='Couldn’t reach the build server';
+    else if(!v.allowed){txt='No tracks left'+(v.payments_enabled?' · buy more':' · more coming soon');cls='bad';}
+    else txt=v.via==='unlocked'?'Unlocked · re-download free':v.via==='free'?'Uses your free track':'Uses 1 of your '+v.credits+' paid tracks';
+  }
+  if(bad&&R) {txt=bad+' thing'+(bad===1?'':'s')+' to fix first (see Race-ready) · '+txt;cls='bad';}
+  if(!R){txt='Make a race track first (Track setup)';cls='bad';}
+  el.textContent=txt;el.className='gate'+(cls?' '+cls:'');
 }
 function allowanceText(s){
   if(!s) return '';
   const parts=[];if(s.free_left) parts.push(s.free_left+' free track'+(s.free_left===1?'':'s')+' left');
-  if(s.credits) parts.push(s.credits+' track'+(s.credits===1?'':'s')+' paid for');
+  if(s.credits) parts.push(s.credits+' paid track'+(s.credits===1?'':'s')+' left');
   if(!parts.length) parts.push('No new tracks left');
-  return parts.join(' · ')+(s.unlocked?' · '+s.unlocked+' unlocked (re-download free)':'');
+  return parts.join(' · ')+(s.unlocked?' · '+s.unlocked+' unlocked':'');
 }
 function renderAcct(){
-  const el=$('acct');if(!ftReady()){el.hidden=true;return;}
-  el.hidden=false;
-  el.innerHTML=ftUser?`<div class="who"><b>${esc(ftUser.email||'Signed in')}</b><button class="linkb" id="ftOut">Sign out</button></div><small>${esc(allowanceText(ftStatus))}</small>`
-    :`<div class="who"><span>Sign in to download for Assetto Corsa</span><button class="linkb" id="ftIn">Sign in</button></div>`;
-  const i=$('ftIn'),o=$('ftOut');if(i) i.onclick=()=>{closeMenus();openAuth();};if(o) o.onclick=async()=>{await sb.auth.signOut();closeMenus();toast('Signed out.');};
+  const b=$('acctBtn');if(!b) return;
+  if(!ftReady()){b.hidden=true;return;}
+  b.hidden=false;
+  if(ftUser){const ch=(ftUser.email||'?')[0].toUpperCase();b.innerHTML=`<span class="avatar">${esc(ch)}</span>`;b.dataset.tip='Your account';b.setAttribute('aria-label','Account: '+ftUser.email);}
+  else{b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg><span class="sitxt">Sign in</span>';b.dataset.tip='Sign in to download tracks for Assetto Corsa';b.setAttribute('aria-label','Sign in');}
+  const m=$('acctMenu');if(m&&!m.hidden) fillAcctMenu();
 }
+function fillAcctMenu(){
+  $('acctMenu').innerHTML=`<div class="acct"><div class="who"><b>${esc(ftUser.email)}</b></div><small>${esc(allowanceText(ftStatus)||'…')}</small>
+    <div class="row" style="margin-top:6px"><button class="btn" id="ftJobs">Your downloads</button><button class="btn" id="ftOut">Sign out</button></div></div>`;
+  $('ftOut').onclick=async()=>{closeMenus();await sb.auth.signOut();toast('Signed out.');};
+  $('ftJobs').onclick=()=>{closeMenus();openJobs();};
+}
+$('acctBtn').addEventListener('click',async e=>{
+  e.stopPropagation();
+  try{await loadSupabase();}catch(err){toast(err.message);return;}
+  if(!ftUser){openAuth();return;}
+  const m=$('acctMenu');if(!m.hidden){closeMenus();return;}
+  closeMenus();fillAcctMenu();refreshStatus();
+  const r=$('acctBtn').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';m.style.left='auto';m.hidden=false;
+});
 function closeAuth(){$('authDlg').hidden=true;}
 function authBody(html){$('authBody').innerHTML=html;}
 function openAuth(why){
   closeMenus();$('authDlg').hidden=false;$('authTitle').textContent='Sign in';
-  authBody(`${why?`<p>${esc(why)}</p>`:''}<p class="muted">We’ll email you a sign-in link. No password. Your first track is free.</p>
+  authBody(`${why?`<p>${esc(why)}</p>`:''}<p class="muted">We’ll email you a sign-in link. No password. Your first track download is free.</p>
     <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" aria-label="Email address">
     <button class="btn solid" id="authSend">Email me a sign-in link</button><span class="err" id="authErr"></span>`);
   const go=async()=>{const em=$('authEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('authErr').textContent='Enter your email address.';return;}
     $('authSend').disabled=true;$('authSend').textContent='Sending…';
     try{await loadSupabase();const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0]}});if(error) throw error;
-      authBody(`<p><b>Check your email.</b></p><p>We sent a sign-in link to <b>${esc(em)}</b>. Open it on this device and you’ll come straight back here, signed in.</p><p class="muted">Keep this tab open: your track is saved in this browser.</p>`);}
+      authBody(`<p><b>Check your email.</b></p><p>We sent a sign-in link to <b>${esc(em)}</b>. Open it on this computer and you’ll be signed in.</p><p class="muted">Your tracks are saved in this browser, so nothing is lost.</p>`);}
     catch(e){$('authSend').disabled=false;$('authSend').textContent='Email me a sign-in link';$('authErr').textContent=(e&&e.message)||'Couldn’t send the link. Try again.';}};
   $('authSend').onclick=go;$('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter') go();});
   setTimeout(()=>$('authEmail').focus(),0);
@@ -3430,37 +3501,89 @@ $('authClose').addEventListener('click',closeAuth);
 $('authDlg').addEventListener('click',e=>{if(e.target===$('authDlg')) closeAuth();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('authDlg').hidden){e.stopPropagation();closeAuth();}},true);
 
+/* ---- background downloads ---- */
+const jobs=[];let jobSeq=0,jobTimer=null;
+const EXPECT=45e3;   // a build usually takes under a minute; a sleeping free server adds about one more
+function jobPct(j){
+  if(j.status==='ready') return 100;
+  if(j.status!=='building') return 0;
+  const t=(Date.now()-j.started)/EXPECT;return Math.min(95,Math.round(100*(1-Math.exp(-1.6*t))));
+}
+function jobLine(j){
+  if(j.status==='building'){const s=Math.round((Date.now()-j.started)/1000);return (s>50?'Waking the build server and building…':'Building…')+' '+s+' s';}
+  if(j.status==='ready') return j.via==='free'?'Ready · used your free track':j.via==='credit'?'Ready · used a paid track':'Ready · re-download was free';
+  if(j.status==='saved') return 'Saved · unzip it and drag the folder into assettocorsa/content/tracks';
+  return j.msg||'Didn’t work';
+}
+function renderJobs(){
+  const live=jobs.filter(j=>j.status==='building'),ready=jobs.filter(j=>j.status==='ready');
+  const rb=document.querySelector('[data-rail="jobs"]');
+  if(rb){rb.classList.toggle('busy',!!live.length);const d=rb.querySelector('.rdot');d.hidden=!ready.length;}
+  const chip=$('jobChip');
+  if(live.length||ready.length){chip.hidden=false;chip.innerHTML=live.length?`<span class="spin"></span>Building ${esc(live[0].name)} · ${jobPct(live[0])}%`:`<span class="okdot"></span>${esc(ready[0].name)} is ready`;}
+  else chip.hidden=true;
+  const L=$('jobsList');if(!L||$('jobsPanel').hidden) return;
+  const st=L.scrollTop;
+  L.innerHTML=jobs.length?jobs.slice().reverse().map(j=>`<li class="job ${j.status}"><div class="jt"><b>${esc(j.name)}</b><small>${esc(jobLine(j))}</small></div>
+    ${j.status==='building'?`<div class="prog2"><i style="width:${jobPct(j)}%"></i></div>`:''}
+    ${j.status==='ready'||j.status==='saved'?`<button class="btn ${j.status==='ready'?'solid':''}" data-job="${j.id}">${j.status==='ready'?'Download':'Download again'}</button>`:''}
+    ${j.status==='failed'?`<button class="linkb" data-retry="${j.id}">Try again</button>`:''}</li>`).join(''):'<li class="jempty">No downloads yet. Choose Download → Assetto Corsa track.</li>';
+  L.scrollTop=st;
+}
+function openJobs(){const P=$('jobsPanel');P.hidden=false;$('readyPop').hidden=true;renderJobs();}
+function saveJob(j){
+  const a=document.createElement('a');a.href=j.url;a.download=j.file;document.body.appendChild(a);a.click();a.remove();
+  j.status='saved';$('readyPop').hidden=true;renderJobs();
+}
+function showReady(j){
+  if(!$('jobsPanel').hidden){renderJobs();return;}   // the open list already has the Download button
+  const P=$('readyPop');P.hidden=false;
+  P.innerHTML=`<div class="rp-h"><span class="okdot"></span><b>Download ready</b><button class="pclose" id="rpX" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    <p>${esc(j.name)} for Assetto Corsa. Unzip it and drag the folder into <code>assettocorsa/content/tracks</code>.</p>
+    <div class="row"><button class="btn solid" id="rpGo">Download ${esc(j.file)}</button></div>`;
+  $('rpGo').onclick=()=>saveJob(j);$('rpX').onclick=()=>{P.hidden=true;};
+}
+function showFailed(j,title,body){
+  const P=$('readyPop');P.hidden=false;
+  P.innerHTML=`<div class="rp-h"><span class="nodot"></span><b>${esc(title)}</b><button class="pclose" id="rpX" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><p>${body}</p>`;
+  $('rpX').onclick=()=>{P.hidden=true;};
+}
 async function downloadAC(){
   if(!ftReady()){toast('The Assetto Corsa download isn’t switched on yet. Download the Track Pack for now.');return;}
   try{await loadSupabase();}catch(e){toast(e.message);return;}
   const t=await ftToken();
-  if(!t){state.pendingAC=true;setPending();openAuth('Sign in to download your track for Assetto Corsa.');return;}
+  if(!t){openAuth('Sign in first, then choose Download → Assetto Corsa track again.');return;}
+  const key=state.doc.key,busy=jobs.find(j=>j.key===key&&j.status==='building');
+  if(busy){openJobs();toast('That track is already building.');return;}
   let out;try{out=await buildTrackPack();}catch(err){toast('The Track Pack couldn’t be built. '+((err&&err.message)||''));return;}
   if(!out) return;
-  $('authDlg').hidden=false;$('authTitle').textContent='Building your track';
-  authBody(`<p>Building <b>${esc(state.doc.name)}</b> for Assetto Corsa. This takes about half a minute.</p><div class="prog"><i></i></div>`);
+  const j={id:++jobSeq,key,name:state.doc.name,status:'building',started:Date.now()};jobs.push(j);
+  toast('Building '+j.name+' for Assetto Corsa. Keep working: we’ll tell you when it’s ready.',{label:'Show progress',fn:openJobs});
+  renderJobs();clearInterval(jobTimer);jobTimer=setInterval(()=>{renderJobs();if(!jobs.some(x=>x.status==='building')) clearInterval(jobTimer);},1000);
   try{
     const fd=new FormData();fd.append('pack',new Blob([out.bytes],{type:'application/zip'}),out.name);
-    const r=await fetch(FT.server.replace(/\/$/,'')+'/build',{method:'POST',headers:{Authorization:'Bearer '+t},body:fd});
+    const r=await fetch(ftURL('/build'),{method:'POST',headers:{Authorization:'Bearer '+t},body:fd});
     if(r.ok){
       const st=JSON.parse(r.headers.get('X-FastTrack-Status')||'{}'),cd=r.headers.get('Content-Disposition')||'',m=cd.match(/filename="([^"]+)"/);
-      const bytes=new Uint8Array(await r.arrayBuffer());closeAuth();
-      await offer(m?m[1]:'track.zip',bytes,'Assetto Corsa track');
-      toast(st.via==='free'?'Your free track is unlocked. Re-downloading it is always free.':st.via==='credit'?'Track unlocked. Re-downloading it is always free.':'Downloaded. Unzip it and drag the folder into assettocorsa/content/tracks.');
-      refreshStatus();return;
+      const blob=await r.blob();j.url=URL.createObjectURL(blob);j.file=m?m[1]:'track.zip';j.via=st.via;j.status='ready';
+      ftChecked={};refreshStatus();showReady(j);renderJobs();return;
     }
-    const j=await r.json().catch(()=>({}));
-    if(r.status===401){await sb.auth.signOut();state.pendingAC=true;setPending();openAuth('Your sign-in expired. Sign in again to download.');return;}
-    if(r.status===402){
-      authBody(`<p><b>You’ve used your free track.</b></p><p>${j.payments_enabled?'Buy more tracks to download this one. Tracks you’ve already unlocked re-download free.':'Buying more tracks opens soon. Tracks you’ve already unlocked still re-download free, and you can keep designing and download the Track Pack in the meantime.'}</p>`);
-      $('authTitle').textContent='No tracks left';return;
-    }
-    authBody(`<p><b>That didn’t work.</b></p><p>${esc(j.message||'The server couldn’t build this track. Nothing was charged. Try again in a minute.')}</p>`);$('authTitle').textContent='Something went wrong';
-  }catch(_){
-    authBody(`<p><b>Couldn’t reach the build server.</b></p><p>Check your connection and try again. Nothing was charged.</p>`);$('authTitle').textContent='Something went wrong';
-  }
+    const e=await r.json().catch(()=>({}));j.status='failed';
+    if(r.status===401){j.msg='Signed out. Sign in and try again.';await sb.auth.signOut();showFailed(j,'Sign in again','Your sign-in expired. Sign in, then try the download again.');}
+    else if(r.status===402){j.msg='No tracks left';showFailed(j,'No tracks left',e.payments_enabled?'Buy more tracks to download this one. Tracks you’ve already unlocked re-download free.':'You’ve used your free track. Buying more opens soon. Tracks you’ve already unlocked still re-download free.');}
+    else{j.msg=e.message||'The build didn’t work. Nothing was charged.';showFailed(j,'That didn’t work',esc(j.msg));}
+  }catch(_){j.status='failed';j.msg='Couldn’t reach the build server. Nothing was charged.';showFailed(j,'Couldn’t reach the build server','Check your connection and try again. Nothing was charged.');}
+  renderJobs();
 }
-if(ftReady()) loadSupabase().catch(()=>{});
+$('jobsClose').addEventListener('click',()=>{$('jobsPanel').hidden=true;});
+$('jobChip').addEventListener('click',()=>{const r=jobs.slice().reverse().find(x=>x.status==='ready');if(r&&!jobs.some(x=>x.status==='building')) showReady(r);openJobs();});
+$('jobsList').addEventListener('click',e=>{
+  const d=e.target.closest('[data-job]'),rt=e.target.closest('[data-retry]');
+  if(d){const j=jobs.find(x=>x.id===+d.dataset.job);if(j) saveJob(j);}
+  if(rt){const j=jobs.find(x=>x.id===+rt.dataset.retry);if(j){jobs.splice(jobs.indexOf(j),1);if(state.doc.key!==j.key) toast('Open '+j.name+' first, then try again.');else downloadAC();}}
+});
+window.addEventListener('beforeunload',e=>{if(jobs.some(j=>j.status==='building'||j.status==='ready')){e.preventDefault();e.returnValue='';}});
+if(ftReady()){renderAcct();loadSupabase().catch(()=>{});}
 if(!ftReady()){
   $('rdPack').textContent='Download Track Pack';$('rdTp').hidden=true;
   const mi=$('dlMenu').querySelector('[data-dl="ac"]');mi.querySelector('span').textContent='Coming soon: a folder you drag straight into the game';mi.querySelector('#acGate').hidden=true;mi.disabled=true;
@@ -3503,10 +3626,12 @@ function openMenu(id,btn){
   const m=$(id),open=m.hidden;closeMenus();if(!open) return;
   m.hidden=false;btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w))+'px';
-  if(id==='lib'){armed=null;renderLib();renderAcct();}
+  if(id==='lib'){armed=null;renderLib();}
+  if(id==='dlMenu') checkThisTrack();
 }
 function closeMenus(){
   for(const [id,b] of [['lib','libBtn'],['dlMenu','dlBtn']]){const m=$(id);if(m&&!m.hidden){m.hidden=true;$(b).setAttribute('aria-expanded','false');}}
+  const am=$('acctMenu');if(am) am.hidden=true;
   armed=null;closeFly();
 }
 function closeLib(){closeMenus();}
@@ -3528,7 +3653,7 @@ $('panelClose').addEventListener('click',()=>togglePanel(false));
 $('rdPack').addEventListener('click',()=>$('dlMenu').querySelector(ftReady()?'[data-dl="ac"]':'[data-dl="pack"]').click());
 $('rdTp').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="pack"]').click());
 $('rdJson').addEventListener('click',()=>$('dlMenu').querySelector('[data-dl="json"]').click());
-$('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;if(b.dataset.rail==='settings'){openSettings();return;}togglePanel(true);setSection(b.dataset.rail);});
+$('rail').addEventListener('click',e=>{const b=e.target.closest('[data-rail]');if(!b) return;if(b.dataset.rail==='jobs'){const P=$('jobsPanel');if(P.hidden) openJobs(); else P.hidden=true;return;}togglePanel(true);setSection(b.dataset.rail);});
 $('lockIn').addEventListener('change',e=>{const r=state.doc.race;if(!r) return;r.locked=e.target.checked;commit();render();toast(r.locked?'Race track and pit lane locked. The drawing tools leave them alone.':'Race track and pit lane unlocked for editing.');});
 try{if(localStorage.getItem('circuit.panel')==='0') togglePanel(false);}catch(_){}
 /* view settings */
