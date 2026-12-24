@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · FastTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#fafaf8;--panel:#fff;--ink:#111;--muted:#5d5d58;--line:#e2e1dc;--accent:#d7261e;--ok:#1f7a3a;--hover:#f0efea;--f:'Archivo','Helvetica Neue',Arial,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:16px;height:60px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px}
+header h1 i{width:12px;height:12px;background:var(--accent)}
+nav{display:flex;gap:2px;margin-left:12px}
+nav button{height:38px;padding:0 14px;border:1px solid transparent;background:transparent;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:6px}
+nav button:hover{border-color:var(--line)}
+nav button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+nav .badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.who{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:center}
+.linkb{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;color:var(--muted)}
+main{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ink);background:var(--panel)}
+.card{padding:18px 20px;border-right:1px solid var(--line)}
+.card:last-child{border-right:0}
+.card b{display:block;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.card span{color:var(--muted);font-size:13px}
+.card.alert b{color:var(--accent)}
+.card a{color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:#f6f5f1}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+th.n{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}
+.mono{font-family:var(--mono);font-size:12px}
+.btn{height:38px;padding:0 16px;border:1px solid var(--ink);background:var(--panel);font-weight:600;cursor:pointer}
+.btn.solid{background:var(--ink);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.req{display:grid;grid-template-columns:360px 1fr;gap:0;border:1px solid var(--ink);background:var(--panel);margin-bottom:16px}
+.req canvas{width:360px;height:280px;display:block;border-right:1px solid var(--line);background:#f6f5f1}
+.req .body{padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.req .meta{color:var(--muted);font-size:13px}
+.req blockquote{margin:4px 0;padding:10px 14px;border-left:3px solid var(--ink);background:#f6f5f1;font-size:15px}
+.pct{font-weight:800;font-size:20px}
+.keyrow{display:flex;gap:16px;font-size:12px;color:var(--muted)}.keyrow i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:12px;font-weight:700;padding:2px 8px;border:1px solid}
+.status.approved{color:var(--ok)}.status.declined{color:var(--accent)}
+.search{height:40px;width:320px;border:1px solid var(--ink);padding:0 12px;background:var(--panel)}
+.detail td{background:#f6f5f1}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);background:var(--panel)}
+.form{display:flex;flex-direction:column;gap:16px;max-width:480px;background:var(--panel);border:1px solid var(--ink);padding:20px}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.form input[type=number]{width:90px;height:38px;border:1px solid var(--ink);padding:0 10px}
+.gate{max-width:420px;margin:80px auto;background:var(--panel);border:1px solid var(--ink);padding:24px;display:flex;flex-direction:column;gap:12px}
+.gate input{height:44px;border:1px solid var(--ink);padding:0 12px}
+.err{color:var(--accent);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:14px;z-index:20}
+.toast[hidden]{display:none}
+@media (max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.req{grid-template-columns:1fr}.req canvas{width:100%;border-right:0;border-bottom:1px solid var(--line)}nav button{padding:0 8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><i></i>FastTrack admin</h1>
+  <nav id="nav" hidden>
+    <button data-tab="overview" aria-current="page">Overview</button>
+    <button data-tab="requests">Requests <span class="badge" id="reqBadge" hidden>0</span></button>
+    <button data-tab="accounts">Accounts</button>
+    <button data-tab="downloads">Downloads</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <div class="who" id="who"></div>
+</header>
+<main id="main"><p class="sub">Loading…</p></main>
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+'use strict';
+const CFG=(()=>{const o={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329'};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
+const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
+const $=id=>document.getElementById(id),M=$('main');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const when=t=>{if(!t) return '—';const d=new Date(t),s=(Date.now()-d)/1000;if(s<60) return 'just now';if(s<3600) return Math.round(s/60)+' min ago';if(s<86400) return Math.round(s/3600)+' h ago';if(s<86400*14) return Math.round(s/86400)+' days ago';return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200);}
+async function call(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error) throw error;return data;}
+let tab='overview',me=null;
+
+/* ---------- sign in ---------- */
+function gate(msg){
+  $('nav').hidden=true;$('who').innerHTML='';
+  M.innerHTML=`<div class="gate"><h2>Sign in</h2>${msg?`<p class="err">${esc(msg)}</p>`:''}<p class="sub" style="margin:0">Use the email you sign in to FastTrack with. We’ll email you a link.</p>
+    <input type="email" id="em" placeholder="you@example.com" autocomplete="email"><button class="btn solid" id="go">Email me a sign-in link</button><span class="err" id="gerr"></span></div>`;
+  const go=async()=>{const em=$('em').value.trim();if(!em) return;$('go').disabled=true;
+    const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0],shouldCreateUser:false}});
+    if(error){$('go').disabled=false;$('gerr').textContent=error.message;return;}
+    M.innerHTML=`<div class="gate"><h2>Check your email</h2><p>Open the link we sent to <b>${esc(em)}</b> on this computer.</p></div>`;};
+  $('go').onclick=go;$('em').onkeydown=e=>{if(e.key==='Enter') go();};
+}
+async function boot(session){
+  if(!session){gate();return;}
+  me=session.user;
+  let ok=false;try{ok=await call('is_admin');}catch(_){}
+  if(!ok){gate(me.email+' isn’t an admin. Sign in with your admin account.');await sb.auth.signOut();return;}
+  $('nav').hidden=false;$('who').innerHTML=`${esc(me.email)} <button class="linkb" id="out">Sign out</button>`;
+  $('out').onclick=async()=>{await sb.auth.signOut();gate();};
+  const h=location.hash.slice(1);show(['overview','requests','accounts','downloads','settings'].includes(h)?h:'overview');
+}
+let booted=false;
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'){if(booted&&ev==='INITIAL_SESSION') return;booted=true;boot(session);}});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+function show(t){tab=t;history.replaceState(null,'','#'+t);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
+  M.innerHTML='<p class="sub">Loading…</p>';({overview,requests,accounts,downloads,settings})[t]().catch(e=>{M.innerHTML=`<p class="err">${esc(e.message||e)}</p>`;});refreshBadge();}
+async function refreshBadge(){try{const o=await call('admin_overview');$('reqBadge').hidden=!o.open_requests;$('reqBadge').textContent=o.open_requests;}catch(_){}}
+
+async function overview(){
+  const o=await call('admin_overview');const ex=await call('admin_exports',{p_limit:8});
+  M.innerHTML=`<h2>Overview</h2><p class="sub">Free tracks per account: ${o.settings.free_tracks} · Payments ${o.settings.payments_enabled?'on':'off'}</p>
+    <div class="cards">
+      <div class="card"><b>${o.accounts}</b><span>accounts · ${o.accounts_7d} new this week</span></div>
+      <div class="card"><b>${o.exports_7d}</b><span>downloads this week · ${o.exports_30d} in 30 days</span></div>
+      <div class="card"><b>${o.unlocked}</b><span>tracks unlocked · ${o.paid_tracks} paid for</span></div>
+      <div class="card ${o.open_requests?'alert':''}"><b>${o.open_requests}</b><span>${o.open_requests?'<a href="#requests" id="goReq">requests to check</a>':'requests to check'}</span></div>
+    </div>
+    <h2 style="font-size:18px;margin:32px 0 10px">Latest downloads</h2>${exportTable(ex)}`;
+  const g=$('goReq');if(g) g.onclick=e=>{e.preventDefault();show('requests');};
+}
+function exportTable(rows){
+  if(!rows.length) return '<div class="empty">No downloads yet.</div>';
+  return `<table><tr><th>When</th><th>Who</th><th>Track</th><th>Unlocked with</th></tr>${rows.map(r=>`<tr><td>${when(r.created_at)}</td><td>${esc(r.email)}</td><td>${esc(r.name)}</td><td>${esc({free:'free track',credit:'paid track',admin:'given by you'}[r.via]||r.via||'—')}</td></tr>`).join('')}</table>`;
+}
+async function downloads(){const ex=await call('admin_exports',{p_limit:300});M.innerHTML=`<h2>Downloads</h2><p class="sub">The latest 300 Assetto Corsa downloads, newest first.</p>${exportTable(ex)}`;}
+
+/* ---------- requests ---------- */
+let showDone=false;
+async function requests(){
+  const rows=await call('admin_requests',{p_all:showDone});const open=rows.filter(r=>r.status==='open');
+  M.innerHTML=`<h2>“It’s the same track” requests</h2><p class="sub">Someone re-downloaded an unlocked track that no longer matched its original shape, and says it’s still the same track. Grey is the shape when they unlocked it, red is what they’re downloading now. Approving makes the red shape the new reference.</p>
+    <p class="row"><label style="font-size:14px"><input type="checkbox" id="done" ${showDone?'checked':''}> Show decided requests too</label></p>
+    ${rows.length?rows.map(r=>`<div class="req" data-id="${r.id}"><canvas width="720" height="560"></canvas><div class="body">
+      <div class="row"><span class="pct">${Math.round((r.score||0)*100)}% matches</span>${r.status!=='open'?`<span class="status ${r.status}">${r.status}</span>`:''}</div>
+      <div class="meta">${esc(r.email)} · ${esc(r.name)} · ${when(r.created_at)}</div>
+      <blockquote>${esc(r.message||'(no message)')}</blockquote>
+      <div class="keyrow"><span><i style="background:#9a9890"></i>when unlocked</span><span><i style="background:#d7261e"></i>now</span></div>
+      ${r.status==='open'?`<div class="row" style="margin-top:auto"><button class="btn ok" data-ok="${r.id}">Approve</button><button class="btn no" data-no="${r.id}">Decline</button></div>`:''}
+    </div></div>`).join(''):`<div class="empty">${showDone?'No requests yet.':'Nothing to check. 🎉'}</div>`}`;
+  rows.forEach(r=>drawShapes(M.querySelector(`.req[data-id="${r.id}"] canvas`),r.ref_line,r.new_line));
+  $('done').onchange=e=>{showDone=e.target.checked;requests();};
+  M.querySelectorAll('[data-ok],[data-no]').forEach(b=>b.onclick=async()=>{
+    const id=+(b.dataset.ok||b.dataset.no),ok=!!b.dataset.ok;b.disabled=true;
+    try{toast(await call('admin_decide',{p_id:id,p_approve:ok}));requests();refreshBadge();}catch(e){toast(e.message);b.disabled=false;}});
+}
+function toXY(line,latRef){
+  if(!line||!line.pts) return [];
+  return line.geo?line.pts.map(p=>[p[1]*111320*Math.cos(latRef*Math.PI/180),-p[0]*110540]):line.pts.map(p=>[p[0],p[1]]);
+}
+function drawShapes(cv,ref,now){
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  const latRef=(ref&&ref.geo&&ref.pts[0][0])||(now&&now.geo&&now.pts[0][0])||0,A=toXY(ref,latRef),B=toXY(now,latRef),all=A.concat(B);
+  if(!all.length){g.fillStyle='#5d5d58';g.font='24px Archivo';g.fillText('No shape stored',30,50);return;}
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const [x,y] of all){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const pad=40,s=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
+  const P=([x,y])=>[ox+(x-x0)*s,oy+(y-y0)*s];
+  const path=(pts,col,w)=>{if(!pts.length) return;g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b);});g.closePath();g.stroke();};
+  path(A,'#9a9890',12);path(B,'#d7261e',4);
+  // scale bar
+  let m=Math.pow(10,Math.floor(Math.log10((W*0.25)/s)));const len=m*s;g.fillStyle='#111';g.fillRect(20,H-24,len,4);g.font='20px IBM Plex Mono';g.fillText(m>=1000?(m/1000)+' km':m+' m',20,H-32);
+}
+
+/* ---------- accounts ---------- */
+let q='';
+async function accounts(){
+  M.innerHTML=`<h2>Accounts</h2><p class="sub">Click someone to see their tracks or give them extra tracks.</p>
+    <p class="row"><input class="search" id="q" placeholder="Search by email" value="${esc(q)}"></p><div id="ulist"></div>`;
+  let t;$('q').oninput=e=>{q=e.target.value.trim();clearTimeout(t);t=setTimeout(listUsers,250);};
+  listUsers();
+}
+async function listUsers(){
+  const rows=await call('admin_users',{p_search:q}),L=$('ulist');if(!L) return;
+  if(!rows.length){L.innerHTML='<div class="empty">No accounts match.</div>';return;}
+  L.innerHTML=`<table><tr><th>Email</th><th>Joined</th><th>Last download</th><th class="n">Free used</th><th class="n">Paid left</th><th class="n">Unlocked</th><th class="n">Downloads</th></tr>
+    ${rows.map(u=>`<tr class="click" data-u="${u.id}"><td>${esc(u.email)}${u.is_admin?' <span class="status">admin</span>':''}</td><td>${when(u.created_at)}</td><td>${when(u.last_export)}</td><td class="n">${u.free_used}</td><td class="n">${u.credits}</td><td class="n">${u.unlocked}</td><td class="n">${u.exports}</td></tr>`).join('')}</table>`;
+  L.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>openUser(tr,rows.find(u=>u.id===tr.dataset.u)));
+}
+async function openUser(tr,u){
+  const next=tr.nextElementSibling;if(next&&next.classList.contains('detail')){next.remove();return;}
+  document.querySelectorAll('tr.detail').forEach(r=>r.remove());
+  const d=document.createElement('tr');d.className='detail';d.innerHTML=`<td colspan="7">Loading…</td>`;tr.after(d);
+  const tracks=await call('admin_user_tracks',{p_user:u.id});
+  d.innerHTML=`<td colspan="7"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:24px">
+    <div style="flex:1">${tracks.length?`<table><tr><th>Track</th><th>Unlocked</th><th>With</th><th class="n">Downloads</th></tr>${tracks.map(t=>`<tr><td>${esc(t.name)} <span class="mono" style="color:#5d5d58">${esc(t.track_key)}</span></td><td>${when(t.created_at)}</td><td>${esc({free:'free track',credit:'paid track',admin:'given'}[t.via]||t.via)}</td><td class="n">${t.downloads}</td></tr>`).join('')}</table>`:'<p class="sub" style="margin:0">No tracks unlocked yet.</p>'}</div>
+    <div class="form" style="max-width:280px;padding:14px"><b>Give extra tracks</b><label>Tracks <input type="number" id="gn" value="1" min="-50" max="50"></label><button class="btn solid" id="give">Give</button><span class="sub" style="margin:0;font-size:12px">Use a minus number to take tracks away.</span></div></div></td>`;
+  $('give').onclick=async e=>{e.stopPropagation();const n=parseInt($('gn').value,10);if(!n) return;try{const left=await call('admin_add_credits',{p_user:u.id,p_credits:n});toast(u.email+' now has '+left+' paid track'+(left===1?'':'s')+'.');listUsers();}catch(err){toast(err.message);}};
+  d.querySelector('.form').onclick=e=>e.stopPropagation();
+}
+
+/* ---------- settings ---------- */
+async function settings(){
+  const o=await call('admin_overview'),s=o.settings;
+  M.innerHTML=`<h2>Settings</h2><p class="sub">These apply to everyone straight away.</p>
+    <div class="form"><label>Free tracks per account <input type="number" id="ft" min="0" max="100" value="${s.free_tracks}"></label>
+    <label>Payments switched on <input type="checkbox" id="pe" ${s.payments_enabled?'checked':''}></label>
+    <span class="sub" style="margin:0;font-size:13px">Switching payments on here only changes what people are told. The server and Stripe need setting up too (see server/README.md).</span>
+    <button class="btn solid" id="save">Save</button></div>`;
+  $('save').onclick=async()=>{try{await call('admin_settings',{p_free_tracks:parseInt($('ft').value,10)||0,p_payments:$('pe').checked});toast('Saved.');}catch(e){toast(e.message);}};
+}
+})();
+</script>
+</body>
+</html>
