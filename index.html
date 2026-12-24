@@ -3365,6 +3365,21 @@ const TOOL_CARDS={
 const FT_CONFIG={supabaseUrl:'https://fyvslshjcgnishensdlw.supabase.co',supabaseAnonKey:'sb_publishable_hCX_STi7gihhVSJNn3cJ-A_s1S9s329',server:'https://fasttrack-export.onrender.com'};
 const FT=(()=>{let o={...FT_CONFIG};try{Object.assign(o,JSON.parse(localStorage.getItem('ft.config')||'{}'));}catch(_){}return o;})();
 const ftReady=()=>!!(FT.supabaseUrl&&FT.supabaseAnonKey&&FT.server);
+const ftFromLink=/access_token=|[?&]code=/.test(location.hash+location.search);   // this tab was opened by the sign-in email
+/* "Download for Assetto Corsa" waiting for a sign-in, shared by every tab: only the tab the email link opens carries it out */
+const PENDING_KEY='ft.pendingAC';
+function setPending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify({doc:state.doc.id,at:Date.now()}));}catch(_){}}
+function takePending(){try{const p=JSON.parse(localStorage.getItem(PENDING_KEY)||'null');localStorage.removeItem(PENDING_KEY);return p&&Date.now()-p.at<60*60e3?p:null;}catch(_){return null;}}
+function resumeAfterSignIn(){
+  if(ftFromLink){
+    const p=takePending();if(!p) return;
+    if(p.doc!==state.doc.id){const it=localLib()[p.doc];if(it) openItem({...it,id:p.doc});}
+    setTimeout(downloadAC,300);
+  }else if(state.pendingAC){
+    state.pendingAC=false;
+    authBody('<p><b>You’re signed in.</b></p><p>Your download carries on in the tab the email link opened. You can close this message.</p>');$('authTitle').textContent='Signed in';
+  }
+}
 let sb=null,sbLoading=null,ftUser=null,ftStatus=null;
 function loadSupabase(){
   if(sb) return Promise.resolve(sb);
@@ -3372,7 +3387,7 @@ function loadSupabase(){
   if(!sbLoading) sbLoading=new Promise((res,rej)=>{
     const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
     sc.onload=()=>{try{sb=window.supabase.createClient(FT.supabaseUrl,FT.supabaseAnonKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
-      sb.auth.onAuthStateChange((ev,session)=>{ftUser=session&&session.user||null;ftStatus=null;renderAcct();if(ftUser) refreshStatus();if(ev==='SIGNED_IN'&&state.pendingAC){state.pendingAC=false;closeAuth();downloadAC();}});
+      sb.auth.onAuthStateChange((ev,session)=>{ftUser=session&&session.user||null;ftStatus=null;renderAcct();if(ftUser) refreshStatus();if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&ftUser) resumeAfterSignIn();});
       res(sb);}catch(e){rej(e);}};
     sc.onerror=()=>rej(new Error('Couldn’t load sign-in. Check your connection.'));document.head.appendChild(sc);});
   return sbLoading;
@@ -3419,7 +3434,7 @@ async function downloadAC(){
   if(!ftReady()){toast('The Assetto Corsa download isn’t switched on yet. Download the Track Pack for now.');return;}
   try{await loadSupabase();}catch(e){toast(e.message);return;}
   const t=await ftToken();
-  if(!t){state.pendingAC=true;openAuth('Sign in to download your track for Assetto Corsa.');return;}
+  if(!t){state.pendingAC=true;setPending();openAuth('Sign in to download your track for Assetto Corsa.');return;}
   let out;try{out=await buildTrackPack();}catch(err){toast('The Track Pack couldn’t be built. '+((err&&err.message)||''));return;}
   if(!out) return;
   $('authDlg').hidden=false;$('authTitle').textContent='Building your track';
@@ -3435,7 +3450,7 @@ async function downloadAC(){
       refreshStatus();return;
     }
     const j=await r.json().catch(()=>({}));
-    if(r.status===401){await sb.auth.signOut();state.pendingAC=true;openAuth('Your sign-in expired. Sign in again to download.');return;}
+    if(r.status===401){await sb.auth.signOut();state.pendingAC=true;setPending();openAuth('Your sign-in expired. Sign in again to download.');return;}
     if(r.status===402){
       authBody(`<p><b>You’ve used your free track.</b></p><p>${j.payments_enabled?'Buy more tracks to download this one. Tracks you’ve already unlocked re-download free.':'Buying more tracks opens soon. Tracks you’ve already unlocked still re-download free, and you can keep designing and download the Track Pack in the meantime.'}</p>`);
       $('authTitle').textContent='No tracks left';return;
