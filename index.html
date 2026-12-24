@@ -162,6 +162,8 @@ body:not(.nopanel) .jobchip{right:340px}
 .jobs:not([hidden])~.jobchip,.readypop:not([hidden])~.jobchip{display:none}
 .spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.soon{font-size:11px;font-weight:600;padding:1px 6px;margin-left:6px;border:1px solid currentColor;opacity:.7}
+body.ftadmin .soon{display:none}
 .st1{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tright{display:flex;gap:2px;position:sticky;right:0;margin-left:auto;padding-left:0;background:var(--bg);z-index:2}
 @media (max-width:1620px){ #zoomOut,#zoomIn{display:none} }
@@ -585,7 +587,7 @@ body.nopanel .panel{display:none}
   <div class="lib-head"><h3>Your tracks</h3></div>
   <div class="lib-list" id="libList"></div>
   <div class="lib-foot" id="libFoot"></div>
-  <div class="lib-files lib-set"><button class="btn" id="terrOpen">Shape terrain in 3D</button><button class="btn solid" id="setOpen">Settings and track info</button></div>
+  <div class="lib-files lib-set"><button class="btn" id="terrOpen">Shape terrain in 3D <span class="soon">Coming soon</span></button><button class="btn solid" id="setOpen">Settings and track info</button></div>
   <div class="lib-guide"><button class="linkb" id="guideOpen">Show the quick guide</button></div>
 </div>
 <div class="menu dl" id="dlMenu" hidden role="menu" aria-label="Download">
@@ -2087,7 +2089,7 @@ function groundPick(){
   const r=state.doc.race; if(!r) return '';
   return `<h3>Default ground</h3><div class="seg wide" role="group" aria-label="Default ground">${GROUND_KINDS.map(([v,l])=>`<button data-act="ground:${v}" aria-pressed="${r.ground===v}">${l}</button>`).join('')}</div>
     <p class="lead">${r.ground==='auto'?'Grass in the open, pavement next to buildings.':'Everywhere you haven\u2019t filled is '+r.ground+'.'} Paint other ground on top with Fill (F).</p>
-    <button class="btn" data-act="terrain">Shape hills and camber in 3D</button>`;
+    <button class="btn" data-act="terrain">Shape hills and camber in 3D <span class="soon">Coming soon</span></button>`;
 }
 function settingsHTML(){
   const r=state.doc.race;
@@ -3434,7 +3436,7 @@ function loadSupabase(){
     const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
     sc.onload=()=>{try{sb=window.supabase.createClient(FT.supabaseUrl,FT.supabaseAnonKey,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
       sb.auth.onAuthStateChange((ev,session)=>{const was=ftUser&&ftUser.id;ftUser=session&&session.user||null;
-        renderAcct();if((ftUser&&ftUser.id)!==was){ftStatus=null;ftChecked={};renderAcct();if(ftUser){refreshStatus();if(ev==='SIGNED_IN'&&!$('authDlg').hidden){closeAuth();toast('Signed in as '+ftUser.email+'.');}}}});
+        renderAcct();if((ftUser&&ftUser.id)!==was){ftStatus=null;ftChecked={};renderAcct();checkAdmin();if(ftUser){refreshStatus();if(ev==='SIGNED_IN'&&!$('authDlg').hidden){closeAuth();toast('Signed in as '+ftUser.email+'.');}}}});
       res(sb);}catch(e){rej(e);}};
     sc.onerror=()=>rej(new Error('Couldn’t load sign-in. Check your connection.'));document.head.appendChild(sc);});
   return sbLoading;
@@ -3656,7 +3658,11 @@ function terrainPayload(){
   return {docId:doc.id,name:doc.name,width:doc.width,L:R.L,centre,kerbs,pit,camber,maxGrad:r.checks.maxGrad||8,ground:r.ground||'grass',
     origin:ref&&ref.origin||null,terrain:ref&&ref.terrain||null};
 }
+/* the 3D editor is still being tested: admins can open it, everyone else sees "coming soon" */
+let ftAdmin=false;
+async function checkAdmin(){ftAdmin=false;try{if(sb&&ftUser){const {data}=await sb.rpc('is_admin');ftAdmin=data===true;}}catch(_){}document.body.classList.toggle('ftadmin',ftAdmin);}
 function openTerrain(){
+  if(!ftAdmin){toast('The 3D terrain editor is coming soon: hills, elevation along the lap and banked corners.');return;}
   const pl=terrainPayload();if(!pl) return;
   terrDoc=pl.docId;
   terrWin=window.open('terrain/','ft-terrain');
